@@ -461,4 +461,167 @@ describe('workspace domain rules', () => {
     ))).toBe(false);
     expect(withoutStoppedOnly.budgets).toEqual([]);
   });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-005
+   * acceptance_criterion: AC-007
+   * Verifies budget edits carry forward from the edit month without changing
+   * prior periods, and stop versus full history deletion have distinct effects.
+   */
+  test('carries budget edits forward while preserving prior periods and deletion semantics', () => {
+    const {
+      createBudget,
+      createDefaultWorkspace,
+      deleteBudgetHistory,
+      deriveWorkspace,
+      stopBudget,
+      updateBudget,
+    } = require('../src/workspace/domain.js');
+
+    const withFoodBudget = createBudget(createDefaultWorkspace('workspace-budgets'), {
+      categoryId: 'food',
+      month: '2026-10',
+      limit: 10000,
+    });
+    const withJanuaryLimit = updateBudget(
+      withFoodBudget,
+      'food',
+      withFoodBudget.budgets[0].revision,
+      { month: '2027-01', limit: 12000 },
+    );
+    const withFebruaryLimit = updateBudget(
+      withJanuaryLimit,
+      'food',
+      withJanuaryLimit.budgets[0].revision,
+      { month: '2027-02', limit: 15000 },
+    );
+
+    expect(deriveWorkspace(withFebruaryLimit, '2026-12').budgetMatches.food.limit).toBe(
+      10000,
+    );
+    expect(deriveWorkspace(withFebruaryLimit, '2027-01').budgetMatches.food.limit).toBe(
+      12000,
+    );
+    expect(deriveWorkspace(withFebruaryLimit, '2027-03').budgetMatches.food.limit).toBe(
+      15000,
+    );
+
+    const stopped = stopBudget(
+      withFebruaryLimit,
+      'food',
+      withFebruaryLimit.budgets[0].revision,
+      '2027-02',
+    );
+
+    expect(stopped.budgets[0].changes).toEqual([
+      { month: '2026-10', limit: 10000 },
+      { month: '2027-01', limit: 12000 },
+      { month: '2027-02', limit: null },
+    ]);
+    expect(deriveWorkspace(stopped, '2027-01').budgetMatches.food.limit).toBe(12000);
+    expect(deriveWorkspace(stopped, '2027-02').budgetMatches.food).toBeUndefined();
+
+    const deleted = deleteBudgetHistory(stopped, 'food', stopped.budgets[0].revision);
+
+    expect(deleted.budgets).toEqual([]);
+
+    const onlyCurrent = createBudget(deleted, {
+      categoryId: 'shopping',
+      month: '2027-02',
+      limit: 8000,
+    });
+    const stoppedOnlyCurrent = stopBudget(
+      onlyCurrent,
+      'shopping',
+      onlyCurrent.budgets[0].revision,
+      '2027-02',
+    );
+
+    expect(stoppedOnlyCurrent.budgets).toEqual([]);
+  });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-005
+   * acceptance_criterion: AC-008
+   * Verifies actual spend and exact textual budget status reconcile after
+   * expense adds, edits, backdating and deletion.
+   */
+  test('reconciles budget spend and status labels after expense changes', () => {
+    const {
+      addTransaction,
+      createBudget,
+      createDefaultWorkspace,
+      deleteTransaction,
+      deriveWorkspace,
+      getBudgetStatusLabel,
+      updateTransaction,
+    } = require('../src/workspace/domain.js');
+
+    const withBudget = createBudget(createDefaultWorkspace('workspace-budget-spend'), {
+      categoryId: 'food',
+      month: '2026-12',
+      limit: 2000,
+    });
+    const withExpense = addTransaction(withBudget, {
+      id: 'tx-food',
+      type: 'expense',
+      amount: 1500,
+      date: '2026-12-18',
+      categoryId: 'food',
+      description: 'Groceries',
+    });
+    const firstDerived = deriveWorkspace(withExpense, '2026-12');
+
+    expect(firstDerived.spendingByCategory.food).toBe(1500);
+    expect(getBudgetStatusLabel(firstDerived.spendingByCategory.food, 2000)).toBe(
+      'Below limit',
+    );
+
+    const reached = updateTransaction(
+      withExpense,
+      'tx-food',
+      withExpense.transactions[0].revision,
+      { amount: 2000 },
+    );
+    const reachedDerived = deriveWorkspace(reached, '2026-12');
+
+    expect(reachedDerived.spendingByCategory.food).toBe(2000);
+    expect(getBudgetStatusLabel(reachedDerived.spendingByCategory.food, 2000)).toBe(
+      'Limit reached',
+    );
+
+    const exceeded = updateTransaction(
+      reached,
+      'tx-food',
+      reached.transactions[0].revision,
+      { amount: 2500 },
+    );
+    const exceededDerived = deriveWorkspace(exceeded, '2026-12');
+
+    expect(exceededDerived.spendingByCategory.food).toBe(2500);
+    expect(getBudgetStatusLabel(exceededDerived.spendingByCategory.food, 2000)).toBe(
+      'Exceeded',
+    );
+
+    const backdated = updateTransaction(
+      exceeded,
+      'tx-food',
+      exceeded.transactions[0].revision,
+      { date: '2026-11-30' },
+    );
+
+    expect(deriveWorkspace(backdated, '2026-12').spendingByCategory.food).toBeUndefined();
+    expect(deriveWorkspace(backdated, '2026-12').budgetMatches.food.limit).toBe(2000);
+    expect(deriveWorkspace(backdated, '2026-11').budgetMatches.food).toBeUndefined();
+
+    const deleted = deleteTransaction(
+      backdated,
+      'tx-food',
+      backdated.transactions[0].revision,
+    );
+
+    expect(deriveWorkspace(deleted, '2026-11').spendingByCategory.food).toBeUndefined();
+  });
 });
