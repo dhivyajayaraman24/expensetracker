@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "jest --coverage --coverageReporters=json-summary"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.17",
@@ -20,6 +21,7 @@
     "vite": "^7.3.0"
   },
   "devDependencies": {
+    "@babel/preset-env": "^7.29.20",
     "@babel/preset-react": "^7.29.17",
     "@eslint/js": "^9.39.2",
     "eslint": "^9.39.2",
