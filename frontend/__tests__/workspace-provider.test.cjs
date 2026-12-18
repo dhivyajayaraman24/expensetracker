@@ -59,9 +59,12 @@ describe('WorkspaceProvider command context', () => {
     expect(html).toContain('ready');
     expect(context.selectors.balance).toBe(0);
     expect(Object.keys(context.commands).sort()).toEqual([
+      'addCategory',
       'addTransaction',
       'createBudget',
+      'deleteCategory',
       'deleteTransaction',
+      'renameCategory',
       'reset',
       'stopBudget',
       'updateBudget',
@@ -111,6 +114,42 @@ describe('WorkspaceProvider command context', () => {
       expectedCategoryRevision: 1,
       expectedWorkspaceId: 'provider-workspace',
     })).resolves.toMatchObject({ status: 'write_failed' });
+    await expect(context.commands.addCategory({
+      id: 'provider-side-work',
+      name: ' Side Work ',
+      type: 'income',
+    }, {
+      expectedWorkspaceId: 'provider-workspace',
+    })).resolves.toMatchObject({ status: 'write_failed' });
+    await expect(context.commands.renameCategory(
+      'food',
+      1,
+      'Groceries',
+      { expectedWorkspaceId: 'provider-workspace' },
+    )).resolves.toMatchObject({ status: 'write_failed' });
+    expect(() => context.commands.renameCategory(
+      'food',
+      0,
+      'Groceries',
+    )).toThrow('revision is required');
+    await expect(context.commands.renameCategory(
+      'missing',
+      7,
+      'Ghost',
+    )).rejects.toThrow('Category no longer exists');
+    await expect(context.commands.deleteCategory(
+      'salary',
+      5,
+      { expectedWorkspaceId: 'provider-workspace' },
+    )).resolves.toMatchObject({ status: 'write_failed' });
+    expect(() => context.commands.deleteCategory(
+      'salary',
+      0,
+    )).toThrow('revision is required');
+    await expect(context.commands.deleteCategory(
+      'missing',
+      7,
+    )).rejects.toThrow('Category no longer exists');
     await expect(context.commands.updateBudget(
       'food',
       7,

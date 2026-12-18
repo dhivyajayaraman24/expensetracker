@@ -4,7 +4,7 @@ import { WorkspaceShell } from './ui/WorkspaceShell.jsx';
 function App() {
   return (
     <WorkspaceProvider>
-      <WorkspaceShell />
+      <WorkspaceShell initialDestination="dashboard" />
     </WorkspaceProvider>
   );
 }

@@ -30,6 +30,10 @@ export function getCategoryLabels(workspace) {
   );
 }
 
+function hasPositiveBudgetHistory(budget) {
+  return budget.changes.some((change) => change.limit !== null && change.limit > 0);
+}
+
 export function sortTransactionsNewestFirst(transactions) {
   return [...transactions].sort((left, right) => {
     const dateOrder = right.date.localeCompare(left.date);
@@ -251,6 +255,112 @@ export function deleteTransaction(workspace, transactionId, expectedRevision) {
     transactions: latest.transactions.filter((transaction) => (
       transaction.id !== transactionId
     )),
+  };
+
+  return validateWorkspaceSnapshot(candidate);
+}
+
+export function addCategory(workspace, input) {
+  const latest = validateWorkspaceSnapshot(workspace);
+  const name = input.name.trim();
+
+  if (name === '') {
+    throw new Error('Category name is required.');
+  }
+
+  if (!['income', 'expense'].includes(input.type)) {
+    throw new Error('Category type must be income or expense.');
+  }
+
+  if (latest.categories.some((category) => category.id === input.id)) {
+    throw new Error('Category ID already exists.');
+  }
+
+  const revision = getNextRevision(latest);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    categories: [
+      ...latest.categories,
+      {
+        id: input.id,
+        revision,
+        name,
+        type: input.type,
+      },
+    ],
+  };
+
+  return validateWorkspaceSnapshot(candidate);
+}
+
+export function renameCategory(workspace, categoryId, expectedRevision, name) {
+  const latest = validateWorkspaceSnapshot(workspace);
+  const trimmedName = name.trim();
+  const existing = latest.categories.find((category) => category.id === categoryId);
+
+  if (!existing) {
+    throw new Error('Category no longer exists. Reload and review.');
+  }
+
+  if (existing.revision !== expectedRevision) {
+    throw new Error('Category changed in another tab. Reload and review.');
+  }
+
+  if (trimmedName === '') {
+    throw new Error('Category name is required.');
+  }
+
+  const revision = getNextRevision(latest);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    categories: latest.categories.map((category) => (
+      category.id === categoryId
+        ? { ...category, revision, name: trimmedName, type: category.type }
+        : category
+    )),
+  };
+
+  return validateWorkspaceSnapshot(candidate);
+}
+
+export function deleteCategory(workspace, categoryId, expectedRevision) {
+  const latest = validateWorkspaceSnapshot(workspace);
+  const existing = latest.categories.find((category) => category.id === categoryId);
+
+  if (!existing) {
+    throw new Error('Category no longer exists. Reload and review.');
+  }
+
+  if (existing.revision !== expectedRevision) {
+    throw new Error('Category changed in another tab. Reload and review.');
+  }
+
+  const transactionCount = latest.transactions.filter((transaction) => (
+    transaction.categoryId === categoryId
+  )).length;
+
+  if (transactionCount > 0) {
+    throw new Error(
+      'Category is used by transactions. Reassign or remove those transactions before deleting it.',
+    );
+  }
+
+  const budget = latest.budgets.find((item) => item.categoryId === categoryId);
+
+  if (budget && hasPositiveBudgetHistory(budget)) {
+    throw new Error(
+      'Category has budget history. Remove retained positive limits before deleting it.',
+    );
+  }
+
+  const revision = getNextRevision(latest);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    categories: latest.categories.filter((category) => category.id !== categoryId),
+    budgets: latest.budgets.filter((item) => item.categoryId !== categoryId),
   };
 
   return validateWorkspaceSnapshot(candidate);

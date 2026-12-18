@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 
 import { getLocalMonth, getLocalToday } from './calendar.js';
 import {
+  addCategory,
   addTransaction,
   createBudget,
+  deleteCategory,
   deleteTransaction,
   deriveWorkspace,
+  renameCategory,
   stopBudget,
   updateBudget,
   updatePreferences,
@@ -135,6 +138,32 @@ export function WorkspaceProvider({ children, storageAdapter }) {
       deleteTransaction(latest, transactionId, expectedRevision)
     ), options);
   };
+  const addCategoryCommand = (input, options = {}) => commit((latest) => (
+    addCategory(latest, input)
+  ), options);
+  const renameCategoryCommand = (
+    categoryId,
+    expectedRevision,
+    name,
+    options = {},
+  ) => {
+    assertRevision(expectedRevision, 'Category');
+
+    return commit((latest) => (
+      renameCategory(latest, categoryId, expectedRevision, name)
+    ), options);
+  };
+  const deleteCategoryCommand = (
+    categoryId,
+    expectedRevision,
+    options = {},
+  ) => {
+    assertRevision(expectedRevision, 'Category');
+
+    return commit((latest) => (
+      deleteCategory(latest, categoryId, expectedRevision)
+    ), options);
+  };
   const createBudgetCommand = (input, options = {}) => commit((latest) => {
     assertExpectedCategory(latest, input.categoryId, options.expectedCategoryRevision);
 
@@ -182,6 +211,9 @@ export function WorkspaceProvider({ children, storageAdapter }) {
       addTransaction: addTransactionCommand,
       updateTransaction: updateTransactionCommand,
       deleteTransaction: deleteTransactionCommand,
+      addCategory: addCategoryCommand,
+      renameCategory: renameCategoryCommand,
+      deleteCategory: deleteCategoryCommand,
       createBudget: createBudgetCommand,
       updateBudget: updateBudgetCommand,
       stopBudget: stopBudgetCommand,

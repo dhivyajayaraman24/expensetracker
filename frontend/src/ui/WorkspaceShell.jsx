@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
+import { Categories } from '../modules/Categories.jsx';
 import { Dashboard } from '../modules/Dashboard.jsx';
 import { formatCurrency } from '../modules/dashboardModel.js';
 import { Transactions } from '../modules/Transactions.jsx';
@@ -100,7 +101,7 @@ function PlaceholderModule({ activeDestination, onNavigateDashboard }) {
   );
 }
 
-export function WorkspaceShell() {
+export function WorkspaceShell({ initialDestination = 'dashboard' }) {
   const {
     commands,
     error,
@@ -109,7 +110,7 @@ export function WorkspaceShell() {
     today,
     workspace,
   } = useWorkspace();
-  const [activeDestination, setActiveDestination] = useState('dashboard');
+  const [activeDestination, setActiveDestination] = useState(initialDestination);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [isThemePending, setIsThemePending] = useState(false);
@@ -401,6 +402,8 @@ export function WorkspaceShell() {
                 onDeleteTransaction={deleteTransaction}
                 onEditTransaction={openTransactionEditor}
               />
+            ) : activeDestination === 'categories' ? (
+              <Categories onNotify={showToast} />
             ) : (
               <PlaceholderModule
                 activeDestination={activeDestination}
