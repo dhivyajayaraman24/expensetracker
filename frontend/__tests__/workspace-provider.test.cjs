@@ -61,6 +61,7 @@ describe('WorkspaceProvider command context', () => {
     expect(Object.keys(context.commands).sort()).toEqual([
       'addTransaction',
       'createBudget',
+      'deleteTransaction',
       'reset',
       'stopBudget',
       'updateBudget',
@@ -94,6 +95,14 @@ describe('WorkspaceProvider command context', () => {
       0,
       { amount: 200 },
     )).toThrow('revision is required');
+    expect(() => context.commands.deleteTransaction(
+      'missing',
+      0,
+    )).toThrow('revision is required');
+    await expect(context.commands.deleteTransaction(
+      'missing',
+      7,
+    )).rejects.toThrow('Transaction no longer exists');
     await expect(context.commands.createBudget({
       categoryId: 'food',
       month: '2026-12',

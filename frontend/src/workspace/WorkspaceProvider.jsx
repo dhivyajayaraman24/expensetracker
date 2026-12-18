@@ -4,6 +4,7 @@ import { getLocalMonth, getLocalToday } from './calendar.js';
 import {
   addTransaction,
   createBudget,
+  deleteTransaction,
   deriveWorkspace,
   stopBudget,
   updateBudget,
@@ -115,8 +116,23 @@ export function WorkspaceProvider({ children, storageAdapter }) {
   ) => {
     assertRevision(expectedRevision, 'Transaction');
 
+    return commit((latest) => {
+      if (options.expectedCategoryRevision) {
+        assertExpectedCategory(latest, patch.categoryId, options.expectedCategoryRevision);
+      }
+
+      return updateTransaction(latest, transactionId, expectedRevision, patch);
+    }, options);
+  };
+  const deleteTransactionCommand = (
+    transactionId,
+    expectedRevision,
+    options = {},
+  ) => {
+    assertRevision(expectedRevision, 'Transaction');
+
     return commit((latest) => (
-      updateTransaction(latest, transactionId, expectedRevision, patch)
+      deleteTransaction(latest, transactionId, expectedRevision)
     ), options);
   };
   const createBudgetCommand = (input, options = {}) => commit((latest) => {
@@ -165,6 +181,7 @@ export function WorkspaceProvider({ children, storageAdapter }) {
     commands: {
       addTransaction: addTransactionCommand,
       updateTransaction: updateTransactionCommand,
+      deleteTransaction: deleteTransactionCommand,
       createBudget: createBudgetCommand,
       updateBudget: updateBudgetCommand,
       stopBudget: stopBudgetCommand,
