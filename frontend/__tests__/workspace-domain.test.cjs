@@ -624,4 +624,116 @@ describe('workspace domain rules', () => {
 
     expect(deriveWorkspace(deleted, '2026-11').spendingByCategory.food).toBeUndefined();
   });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-006
+   * acceptance_criterion: AC-009
+   * Verifies selected-period income, expenses, expense-only category totals,
+   * tied leaders, zero months and future reporting months reconcile against
+   * committed records.
+   */
+  test('derives period-aware analytics from committed records', () => {
+    const {
+      addTransaction,
+      createDefaultWorkspace,
+      deriveWorkspace,
+    } = require('../src/workspace/domain.js');
+
+    const transactions = [
+      {
+        id: 'tx-july-income',
+        type: 'income',
+        amount: 50000,
+        date: '2026-07-02',
+        categoryId: 'salary',
+        description: 'July pay',
+      },
+      {
+        id: 'tx-september-food',
+        type: 'expense',
+        amount: 3000,
+        date: '2026-09-10',
+        categoryId: 'food',
+        description: 'Market',
+      },
+      {
+        id: 'tx-december-income',
+        type: 'income',
+        amount: 120000,
+        date: '2026-12-01',
+        categoryId: 'salary',
+        description: 'December pay',
+      },
+      {
+        id: 'tx-december-food',
+        type: 'expense',
+        amount: 1200,
+        date: '2026-12-04',
+        categoryId: 'food',
+        description: 'Lunch',
+      },
+      {
+        id: 'tx-december-shopping',
+        type: 'expense',
+        amount: 1200,
+        date: '2026-12-07',
+        categoryId: 'shopping',
+        description: 'Gift',
+      },
+      {
+        id: 'tx-december-bills',
+        type: 'expense',
+        amount: 500,
+        date: '2026-12-08',
+        categoryId: 'bills',
+        description: 'Utility',
+      },
+      {
+        id: 'tx-january-future',
+        type: 'expense',
+        amount: 4500,
+        date: '2027-01-05',
+        categoryId: 'travel',
+        description: 'Future train',
+      },
+    ];
+    const workspace = transactions.reduce((current, transaction) => (
+      addTransaction(current, transaction)
+    ), createDefaultWorkspace('workspace-analytics'));
+    const december = deriveWorkspace(workspace, '2026-12');
+
+    expect(december.monthlyIncome).toBe(120000);
+    expect(december.monthlyExpenses).toBe(2900);
+    expect(december.analytics.monthlySeries).toEqual([
+      { month: '2026-07', income: 50000, expenses: 0 },
+      { month: '2026-08', income: 0, expenses: 0 },
+      { month: '2026-09', income: 0, expenses: 3000 },
+      { month: '2026-10', income: 0, expenses: 0 },
+      { month: '2026-11', income: 0, expenses: 0 },
+      { month: '2026-12', income: 120000, expenses: 2900 },
+    ]);
+    expect(december.analytics.categoryRows).toEqual([
+      { amount: 1200, categoryId: 'food', label: 'Food' },
+      { amount: 1200, categoryId: 'shopping', label: 'Shopping' },
+      { amount: 500, categoryId: 'bills', label: 'Bills' },
+    ]);
+    expect(december.analytics.topCategories.map((row) => row.categoryId)).toEqual([
+      'food',
+      'shopping',
+    ]);
+
+    const january = deriveWorkspace(workspace, '2027-01');
+
+    expect(january.monthlyIncome).toBe(0);
+    expect(january.monthlyExpenses).toBe(4500);
+    expect(january.analytics.monthlySeries.at(-1)).toEqual({
+      month: '2027-01',
+      income: 0,
+      expenses: 4500,
+    });
+    expect(january.analytics.categoryRows).toEqual([
+      { amount: 4500, categoryId: 'travel', label: 'Travel' },
+    ]);
+  });
 });

@@ -12,6 +12,7 @@ import {
 import { motion } from 'motion/react';
 
 import { Categories } from '../modules/Categories.jsx';
+import { Analytics } from '../modules/Analytics.jsx';
 import { Budgets } from '../modules/Budgets.jsx';
 import { Dashboard } from '../modules/Dashboard.jsx';
 import { formatCurrency } from '../modules/dashboardModel.js';
@@ -407,6 +408,8 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
               <Categories onNotify={showToast} />
             ) : activeDestination === 'budgets' ? (
               <Budgets onNotify={showToast} />
+            ) : activeDestination === 'analytics' ? (
+              <Analytics />
             ) : (
               <PlaceholderModule
                 activeDestination={activeDestination}
