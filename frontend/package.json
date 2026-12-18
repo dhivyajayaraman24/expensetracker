@@ -20,6 +20,7 @@
     "vite": "^7.3.0"
   },
   "devDependencies": {
+    "@babel/preset-env": "^7.29.20",
     "@babel/preset-react": "^7.29.17",
     "@eslint/js": "^9.39.2",
     "eslint": "^9.39.2",

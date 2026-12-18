@@ -13,6 +13,8 @@ app = FastAPI(title="ExpenseFlow Preview")
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 WORKSPACE_DIR = BACKEND_DIR.parent
 DEFAULT_FRONTEND_DIST_DIR = WORKSPACE_DIR / "frontend" / "dist"
+FRONTEND_DIST_DIR = DEFAULT_FRONTEND_DIST_DIR
+INDEX_FILE = FRONTEND_DIST_DIR / "index.html"
 
 
 class HealthResponse(BaseModel):
@@ -23,7 +25,7 @@ class HealthResponse(BaseModel):
 
 def get_frontend_dist_dir() -> Path:
     """Return the configured packaged frontend directory."""
-    return DEFAULT_FRONTEND_DIST_DIR
+    return FRONTEND_DIST_DIR
 
 
 @app.get(
@@ -68,7 +70,11 @@ def packaged_index(
     dist_dir: Annotated[Path, Depends(get_frontend_dist_dir)],
 ) -> FileResponse:
     """Return the built React entry file when it has been packaged."""
-    index_file = dist_dir / "index.html"
+    index_file = (
+        INDEX_FILE
+        if dist_dir == FRONTEND_DIST_DIR
+        else dist_dir / "index.html"
+    )
 
     if not index_file.is_file():
         raise HTTPException(status_code=404, detail="Not Found")
