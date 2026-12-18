@@ -1,0 +1,93 @@
+{
+  "feature": {
+    "id": "FEAT-000",
+    "name": "ExpenseFlow Application Foundation"
+  },
+  "requests": [
+    {
+      "id": "req-feat-000-entry-html",
+      "method": "GET",
+      "path": "/",
+      "expected": {
+        "status": 200,
+        "contentTypeIncludes": "text/html",
+        "bodyIncludes": "ExpenseFlow"
+      }
+    },
+    {
+      "id": "req-feat-000-referenced-asset",
+      "method": "GET",
+      "pathSource": {
+        "fromRequestId": "req-feat-000-entry-html",
+        "strategy": "first-html-script-or-stylesheet-reference"
+      },
+      "expected": {
+        "status": 200,
+        "contentTypeMatchesReferencedAsset": true
+      }
+    },
+    {
+      "id": "req-feat-000-api-health",
+      "method": "GET",
+      "path": "/api/health",
+      "expected": {
+        "status": 200,
+        "json": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "req-feat-000-healthz",
+      "method": "GET",
+      "path": "/healthz",
+      "expected": {
+        "status": 200,
+        "json": {
+          "status": "ok"
+        },
+        "sameJsonAsRequestId": "req-feat-000-api-health"
+      }
+    },
+    {
+      "id": "req-feat-000-missing-asset",
+      "method": "GET",
+      "path": "/assets/missing-expenseflow-asset.js",
+      "expected": {
+        "status": 404,
+        "contentTypeDoesNotInclude": "text/html"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "Packaged entry page delivers ExpenseFlow HTML and its bundled asset",
+      "tags": [
+        "@FEAT-000",
+        "@FAC-001"
+      ],
+      "acceptanceCriteria": [
+        "FAC-001"
+      ],
+      "requestIds": [
+        "req-feat-000-entry-html",
+        "req-feat-000-referenced-asset"
+      ]
+    },
+    {
+      "name": "Health checks are equivalent and missing assets do not fall back to HTML",
+      "tags": [
+        "@FEAT-000",
+        "@FAC-002"
+      ],
+      "acceptanceCriteria": [
+        "FAC-002"
+      ],
+      "requestIds": [
+        "req-feat-000-api-health",
+        "req-feat-000-healthz",
+        "req-feat-000-missing-asset"
+      ]
+    }
+  ]
+}
