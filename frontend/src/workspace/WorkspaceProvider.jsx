@@ -5,6 +5,7 @@ import {
   addCategory,
   addTransaction,
   createBudget,
+  deleteBudgetHistory,
   deleteCategory,
   deleteTransaction,
   deriveWorkspace,
@@ -44,6 +45,18 @@ function assertExpectedCategory(workspace, categoryId, expectedRevision) {
 
   if (category.revision !== expectedRevision) {
     throw new Error('Category changed in another tab. Reload and review.');
+  }
+}
+
+function assertCurrentBudgetMonth(month, expectedMonth) {
+  const currentMonth = getLocalMonth();
+
+  if (expectedMonth && expectedMonth !== currentMonth) {
+    throw new Error('Budget month changed. Reload and review the current period.');
+  }
+
+  if (month !== currentMonth) {
+    throw new Error('Historical budget months are read-only.');
   }
 }
 
@@ -165,6 +178,7 @@ export function WorkspaceProvider({ children, storageAdapter }) {
     ), options);
   };
   const createBudgetCommand = (input, options = {}) => commit((latest) => {
+    assertCurrentBudgetMonth(input.month, options.expectedMonth);
     assertExpectedCategory(latest, input.categoryId, options.expectedCategoryRevision);
 
     return createBudget(latest, input);
@@ -177,9 +191,11 @@ export function WorkspaceProvider({ children, storageAdapter }) {
   ) => {
     assertRevision(expectedRevision, 'Budget');
 
-    return commit((latest) => (
-      updateBudget(latest, categoryId, expectedRevision, change)
-    ), options);
+    return commit((latest) => {
+      assertCurrentBudgetMonth(change.month, options.expectedMonth);
+
+      return updateBudget(latest, categoryId, expectedRevision, change);
+    }, options);
   };
   const stopBudgetCommand = (
     categoryId,
@@ -189,8 +205,21 @@ export function WorkspaceProvider({ children, storageAdapter }) {
   ) => {
     assertRevision(expectedRevision, 'Budget');
 
+    return commit((latest) => {
+      assertCurrentBudgetMonth(month, options.expectedMonth);
+
+      return stopBudget(latest, categoryId, expectedRevision, month);
+    }, options);
+  };
+  const deleteBudgetHistoryCommand = (
+    categoryId,
+    expectedRevision,
+    options = {},
+  ) => {
+    assertRevision(expectedRevision, 'Budget');
+
     return commit((latest) => (
-      stopBudget(latest, categoryId, expectedRevision, month)
+      deleteBudgetHistory(latest, categoryId, expectedRevision)
     ), options);
   };
   const updatePreferencesCommand = (expectedRevision, patch, options = {}) => {
@@ -215,6 +244,7 @@ export function WorkspaceProvider({ children, storageAdapter }) {
       renameCategory: renameCategoryCommand,
       deleteCategory: deleteCategoryCommand,
       createBudget: createBudgetCommand,
+      deleteBudgetHistory: deleteBudgetHistoryCommand,
       updateBudget: updateBudgetCommand,
       stopBudget: stopBudgetCommand,
       updatePreferences: updatePreferencesCommand,

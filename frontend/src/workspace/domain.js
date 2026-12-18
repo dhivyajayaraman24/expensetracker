@@ -1,5 +1,5 @@
-import { getDateMonth } from './calendar.js';
-import { addMoney, subtractMoney } from './money.js';
+import { getDateMonth, isValidMonth } from './calendar.js';
+import { addMoney, assertSafeMoneyAmount, subtractMoney } from './money.js';
 import {
   cloneWorkspace,
   createDefaultWorkspace,
@@ -32,6 +32,42 @@ export function getCategoryLabels(workspace) {
 
 function hasPositiveBudgetHistory(budget) {
   return budget.changes.some((change) => change.limit !== null && change.limit > 0);
+}
+
+function assertSafeBudgetLimit(limit) {
+  if (limit === null) {
+    throw new Error('Budget limit must be a positive monthly amount.');
+  }
+
+  return assertSafeMoneyAmount(limit);
+}
+
+function assertBudgetMonth(month) {
+  if (!isValidMonth(month)) {
+    throw new Error('Budget month must be a valid YYYY-MM value.');
+  }
+}
+
+function findBudget(latest, categoryId) {
+  const index = latest.budgets.findIndex((budget) => (
+    budget.categoryId === categoryId
+  ));
+
+  if (index === -1) {
+    throw new Error('Budget no longer exists. Reload and review.');
+  }
+
+  return { budget: latest.budgets[index], index };
+}
+
+function assertBudgetRevision(budget, expectedRevision) {
+  if (budget.revision !== expectedRevision) {
+    throw new Error('Budget changed in another tab. Reload and review.');
+  }
+}
+
+function getBudgetChangesBefore(budget, month) {
+  return budget.changes.filter((change) => change.month < month);
 }
 
 export function sortTransactionsNewestFirst(transactions) {
@@ -166,11 +202,28 @@ export function getBudgetMatches(workspace, selectedMonth) {
         categoryId: budget.categoryId,
         limit: activeChange.limit,
         revision: budget.revision,
+        effectiveMonth: activeChange.month,
       };
     }
 
     return matches;
   }, {});
+}
+
+export function getBudgetStatusLabel(spent, limit) {
+  if (limit === null) {
+    return 'Not active';
+  }
+
+  if (spent < limit) {
+    return 'Below limit';
+  }
+
+  if (spent === limit) {
+    return 'Limit reached';
+  }
+
+  return 'Exceeded';
 }
 
 export function addTransaction(workspace, input) {
@@ -378,6 +431,9 @@ export function createBudget(workspace, input) {
     throw new Error('Budget already exists for this category.');
   }
 
+  assertBudgetMonth(input.month);
+  assertSafeBudgetLimit(input.limit);
+
   const revision = getNextRevision(latest);
   const candidate = {
     ...cloneWorkspace(latest),
@@ -397,37 +453,24 @@ export function createBudget(workspace, input) {
 
 export function updateBudget(workspace, categoryId, expectedRevision, change) {
   const latest = validateWorkspaceSnapshot(workspace);
-  const index = latest.budgets.findIndex((budget) => (
-    budget.categoryId === categoryId
-  ));
+  const { budget: existing } = findBudget(latest, categoryId);
 
-  if (index === -1) {
-    throw new Error('Budget no longer exists. Reload and review.');
-  }
-
-  const existing = latest.budgets[index];
-
-  if (existing.revision !== expectedRevision) {
-    throw new Error('Budget changed in another tab. Reload and review.');
-  }
+  assertBudgetRevision(existing, expectedRevision);
+  assertBudgetMonth(change.month);
+  assertSafeBudgetLimit(change.limit);
 
   const revision = getNextRevision(latest);
-  const changesByMonth = new Map(
-    existing.changes.map((item) => [item.month, item]),
-  );
-  changesByMonth.set(change.month, {
-    month: change.month,
-    limit: change.limit,
-  });
+  const nextChanges = [
+    ...getBudgetChangesBefore(existing, change.month),
+    { month: change.month, limit: change.limit },
+  ];
 
   const budgets = latest.budgets.map((budget) => (
     budget.categoryId === categoryId
       ? {
         ...budget,
         revision,
-        changes: [...changesByMonth.values()].sort((left, right) => (
-          left.month.localeCompare(right.month)
-        )),
+        changes: nextChanges,
       }
       : budget
   ));
@@ -441,10 +484,49 @@ export function updateBudget(workspace, categoryId, expectedRevision, change) {
 }
 
 export function stopBudget(workspace, categoryId, expectedRevision, month) {
-  return updateBudget(workspace, categoryId, expectedRevision, {
-    month,
-    limit: null,
-  });
+  const latest = validateWorkspaceSnapshot(workspace);
+  const { budget: existing } = findBudget(latest, categoryId);
+
+  assertBudgetRevision(existing, expectedRevision);
+  assertBudgetMonth(month);
+
+  const earlierChanges = getBudgetChangesBefore(existing, month);
+  const hadEarlierLimit = earlierChanges.some((change) => change.limit !== null);
+  const revision = getNextRevision(latest);
+  const budgets = hadEarlierLimit
+    ? latest.budgets.map((budget) => (
+      budget.categoryId === categoryId
+        ? {
+          ...budget,
+          revision,
+          changes: [...earlierChanges, { month, limit: null }],
+        }
+        : budget
+    ))
+    : latest.budgets.filter((budget) => budget.categoryId !== categoryId);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    budgets,
+  };
+
+  return validateWorkspaceSnapshot(candidate);
+}
+
+export function deleteBudgetHistory(workspace, categoryId, expectedRevision) {
+  const latest = validateWorkspaceSnapshot(workspace);
+  const { budget: existing } = findBudget(latest, categoryId);
+
+  assertBudgetRevision(existing, expectedRevision);
+
+  const revision = getNextRevision(latest);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    budgets: latest.budgets.filter((budget) => budget.categoryId !== categoryId),
+  };
+
+  return validateWorkspaceSnapshot(candidate);
 }
 
 export function updatePreferences(workspace, expectedRevision, patch) {

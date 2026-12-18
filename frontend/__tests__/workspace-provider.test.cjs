@@ -62,6 +62,7 @@ describe('WorkspaceProvider command context', () => {
       'addCategory',
       'addTransaction',
       'createBudget',
+      'deleteBudgetHistory',
       'deleteCategory',
       'deleteTransaction',
       'renameCategory',
@@ -153,13 +154,23 @@ describe('WorkspaceProvider command context', () => {
     await expect(context.commands.updateBudget(
       'food',
       7,
-      { month: '2027-01', limit: 6000 },
+      { month: '2026-12', limit: 6000 },
     )).rejects.toThrow('Budget no longer exists');
     await expect(context.commands.stopBudget(
       'food',
       7,
-      '2027-02',
+      '2026-12',
     )).rejects.toThrow('Budget no longer exists');
+    await expect(context.commands.updateBudget(
+      'food',
+      7,
+      { month: '2027-01', limit: 6000 },
+    )).rejects.toThrow('Historical budget months are read-only');
+    await expect(context.commands.stopBudget(
+      'food',
+      7,
+      '2027-02',
+    )).rejects.toThrow('Historical budget months are read-only');
     await expect(context.commands.updatePreferences(
       workspace.preferences.revision,
       { currency: 'GBP' },
