@@ -354,4 +354,111 @@ describe('workspace domain rules', () => {
       expectedWorkspaceId: committed.workspace.workspaceId,
     })).rejects.toThrow('reset or cleared');
   });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-004
+   * acceptance_criterion: AC-006
+   * Verifies renaming updates linked labels through stable IDs, referenced
+   * deletion is blocked, and unreferenced deletion removes only safe metadata.
+   */
+  test('renames linked category labels and guards category deletion references', () => {
+    const {
+      addCategory,
+      addTransaction,
+      createBudget,
+      createDefaultWorkspace,
+      deleteCategory,
+      deriveWorkspace,
+      renameCategory,
+    } = require('../src/workspace/domain.js');
+
+    const withTransaction = addTransaction(createDefaultWorkspace('workspace-categories'), {
+      id: 'tx-food',
+      type: 'expense',
+      amount: 2400,
+      date: '2026-12-18',
+      categoryId: 'food',
+      description: '',
+    });
+    const foodCategory = withTransaction.categories.find((category) => (
+      category.id === 'food'
+    ));
+    const renamed = renameCategory(
+      withTransaction,
+      'food',
+      foodCategory.revision,
+      ' Groceries ',
+    );
+    const derived = deriveWorkspace(renamed, '2026-12');
+    const renamedFood = renamed.categories.find((category) => category.id === 'food');
+
+    expect(derived.categoryLabels.food).toBe('Groceries');
+    expect(derived.transactions[0].categoryId).toBe('food');
+    expect(derived.transactions[0].amount).toBe(2400);
+    expect(renamedFood.type).toBe('expense');
+    expect(() => deleteCategory(
+      renamed,
+      'food',
+      renamedFood.revision,
+    )).toThrow('Reassign or remove');
+
+    const withUnused = addCategory(renamed, {
+      id: 'side-work',
+      name: 'Side work',
+      type: 'income',
+    });
+    const unusedCategory = withUnused.categories.find((category) => (
+      category.id === 'side-work'
+    ));
+    const withoutUnused = deleteCategory(
+      withUnused,
+      'side-work',
+      unusedCategory.revision,
+    );
+
+    expect(withoutUnused.categories.some((category) => (
+      category.id === 'side-work'
+    ))).toBe(false);
+
+    const budgeted = createBudget(createDefaultWorkspace('workspace-budgeted-category'), {
+      categoryId: 'shopping',
+      month: '2026-12',
+      limit: 5000,
+    });
+    const shoppingCategory = budgeted.categories.find((category) => (
+      category.id === 'shopping'
+    ));
+
+    expect(() => deleteCategory(
+      budgeted,
+      'shopping',
+      shoppingCategory.revision,
+    )).toThrow('budget history');
+
+    const stoppedOnly = {
+      ...createDefaultWorkspace('workspace-stopped-only-category'),
+      revision: 7,
+      budgets: [
+        {
+          categoryId: 'travel',
+          revision: 7,
+          changes: [{ month: '2026-12', limit: null }],
+        },
+      ],
+    };
+    const travelCategory = stoppedOnly.categories.find((category) => (
+      category.id === 'travel'
+    ));
+    const withoutStoppedOnly = deleteCategory(
+      stoppedOnly,
+      'travel',
+      travelCategory.revision,
+    );
+
+    expect(withoutStoppedOnly.categories.some((category) => (
+      category.id === 'travel'
+    ))).toBe(false);
+    expect(withoutStoppedOnly.budgets).toEqual([]);
+  });
 });
