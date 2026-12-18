@@ -21,12 +21,19 @@ function getLockManager(globalScope = globalThis) {
   return globalScope.navigator?.locks ?? null;
 }
 
-function createSnapshotResult(status, workspace, rawText = null, error = null) {
+function createSnapshotResult(
+  status,
+  workspace,
+  rawText = null,
+  error = null,
+  mutationSupported = false,
+) {
   return {
     status,
     workspace: workspace ? cloneWorkspace(workspace) : null,
     rawText,
     error,
+    mutationSupported,
   };
 }
 
@@ -53,11 +60,18 @@ export class WorkspaceStorage {
 
   read() {
     let rawText;
+    const mutationSupported = this.isMutationSupported();
 
     try {
       rawText = this.storage.getItem(this.storageKey);
     } catch (error) {
-      return createSnapshotResult(STORAGE_STATUSES.READ_BLOCKED, null, null, error);
+      return createSnapshotResult(
+        STORAGE_STATUSES.READ_BLOCKED,
+        null,
+        null,
+        error,
+        mutationSupported,
+      );
     }
 
     if (rawText === null) {
@@ -65,7 +79,13 @@ export class WorkspaceStorage {
       this.committed = cloneWorkspace(workspace);
       this.rawText = null;
 
-      return createSnapshotResult(STORAGE_STATUSES.MISSING, workspace);
+      return createSnapshotResult(
+        STORAGE_STATUSES.MISSING,
+        workspace,
+        null,
+        null,
+        mutationSupported,
+      );
     }
 
     try {
@@ -73,19 +93,33 @@ export class WorkspaceStorage {
       this.committed = cloneWorkspace(workspace);
       this.rawText = rawText;
 
-      if (!this.isMutationSupported()) {
+      if (!mutationSupported) {
         return createSnapshotResult(
           STORAGE_STATUSES.READ_ONLY_MISSING_LOCK,
           workspace,
           rawText,
+          null,
+          mutationSupported,
         );
       }
 
-      return createSnapshotResult(STORAGE_STATUSES.READY, workspace, rawText);
+      return createSnapshotResult(
+        STORAGE_STATUSES.READY,
+        workspace,
+        rawText,
+        null,
+        mutationSupported,
+      );
     } catch (error) {
       this.rawText = rawText;
 
-      return createSnapshotResult(STORAGE_STATUSES.INVALID, null, rawText, error);
+      return createSnapshotResult(
+        STORAGE_STATUSES.INVALID,
+        null,
+        rawText,
+        error,
+        mutationSupported,
+      );
     }
   }
 
@@ -136,13 +170,20 @@ export class WorkspaceStorage {
           workspace: this.committed ? cloneWorkspace(this.committed) : null,
           rawText: this.rawText,
           error,
+          mutationSupported: true,
         };
       }
 
       this.committed = cloneWorkspace(candidate);
       this.rawText = serialized;
 
-      return createSnapshotResult(STORAGE_STATUSES.READY, candidate, serialized);
+      return createSnapshotResult(
+        STORAGE_STATUSES.READY,
+        candidate,
+        serialized,
+        null,
+        true,
+      );
     });
   }
 
@@ -157,7 +198,13 @@ export class WorkspaceStorage {
       try {
         rawText = this.storage.getItem(this.storageKey);
       } catch (error) {
-        return createSnapshotResult(STORAGE_STATUSES.READ_BLOCKED, null, null, error);
+        return createSnapshotResult(
+          STORAGE_STATUSES.READ_BLOCKED,
+          null,
+          null,
+          error,
+          true,
+        );
       }
 
       if (rawText !== expectedRawText) {

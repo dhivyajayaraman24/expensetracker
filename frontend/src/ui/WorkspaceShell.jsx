@@ -16,11 +16,13 @@ import { Analytics } from '../modules/Analytics.jsx';
 import { Budgets } from '../modules/Budgets.jsx';
 import { Dashboard } from '../modules/Dashboard.jsx';
 import { formatCurrency } from '../modules/dashboardModel.js';
+import { Settings as SettingsModule } from '../modules/Settings.jsx';
 import { Transactions } from '../modules/Transactions.jsx';
 import { STORAGE_STATUSES } from '../workspace/storage.js';
 import { useWorkspace } from '../workspace/useWorkspace.js';
 import { TransactionEditor } from './TransactionEditor.jsx';
 import { Notifications } from './Notifications.jsx';
+import { RecoveryNotice } from './RecoveryNotice.jsx';
 import { joinClasses } from './classNames.js';
 import { Badge, Button, Card, Notice, PendingLabel } from './primitives.jsx';
 
@@ -107,6 +109,7 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
   const {
     commands,
     error,
+    mutationSupported,
     rawText,
     status,
     today,
@@ -121,7 +124,9 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
   const mainRef = useRef(null);
   const theme = workspace?.preferences.theme ?? 'light';
   const currency = workspace?.preferences.currency ?? 'USD';
-  const storageNotice = getStorageNotice(status, error);
+  const storageNotice = status === STORAGE_STATUSES.INVALID
+    ? null
+    : getStorageNotice(status, error);
   const notices = [
     ...(storageNotice && !dismissedNoticeIds.includes(`storage-${status}`)
       ? [{ id: `storage-${status}`, ...storageNotice }]
@@ -155,7 +160,7 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
   };
 
   const toggleTheme = async () => {
-    if (!workspace || isThemePending) {
+    if (!workspace || !mutationSupported || isThemePending) {
       return;
     }
 
@@ -360,7 +365,7 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone="green">{currency}</Badge>
               <Button
-                disabled={isThemePending || !workspace}
+                disabled={isThemePending || !workspace || !mutationSupported}
                 onClick={toggleTheme}
                 variant="secondary"
               >
@@ -382,6 +387,15 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
                 {storageNotice.message}
               </Notice>
             </div>
+          ) : null}
+
+          {status === STORAGE_STATUSES.INVALID ? (
+            <RecoveryNotice
+              commands={commands}
+              mutationSupported={mutationSupported}
+              onNotify={showToast}
+              rawText={rawText}
+            />
           ) : null}
 
           <motion.main
@@ -410,6 +424,8 @@ export function WorkspaceShell({ initialDestination = 'dashboard' }) {
               <Budgets onNotify={showToast} />
             ) : activeDestination === 'analytics' ? (
               <Analytics />
+            ) : activeDestination === 'settings' ? (
+              <SettingsModule onNotify={showToast} />
             ) : (
               <PlaceholderModule
                 activeDestination={activeDestination}

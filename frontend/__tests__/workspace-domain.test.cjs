@@ -179,6 +179,42 @@ describe('workspace domain rules', () => {
 
   /**
    * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-007
+   * acceptance_criterion: AC-010
+   * Verifies currency and theme changes persist as preferences while stored
+   * transaction amounts remain unchanged with no numeric conversion.
+   */
+  test('persists display preferences without converting transaction amounts', () => {
+    const {
+      addTransaction,
+      createDefaultWorkspace,
+      updatePreferences,
+    } = require('../src/workspace/domain.js');
+
+    const withTransaction = addTransaction(
+      createDefaultWorkspace('workspace-settings'),
+      {
+        id: 'tx-display',
+        type: 'expense',
+        amount: 12345,
+        date: '2026-12-18',
+        categoryId: 'food',
+        description: 'Display-only amount',
+      },
+    );
+    const updated = updatePreferences(
+      withTransaction,
+      withTransaction.preferences.revision,
+      { currency: 'GBP', theme: 'dark' },
+    );
+
+    expect(updated.preferences.currency).toBe('GBP');
+    expect(updated.preferences.theme).toBe('dark');
+    expect(updated.transactions[0].amount).toBe(12345);
+  });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
    * task_id: TASK-003
    * acceptance_criterion: AC-004
    * Verifies valid edits update the same record and invalid edits leave the
