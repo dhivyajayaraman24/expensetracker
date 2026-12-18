@@ -1,0 +1,1249 @@
+{
+  "feature": {
+    "id": "FEAT-001",
+    "name": "Personal Expense Management Workspace"
+  },
+  "storageContract": {
+    "interface": "ARD-API-003",
+    "storageKey": "expenseflow.workspace.v1",
+    "lockName": "expenseflow.workspace.v1",
+    "schemaVersion": 1
+  },
+  "localClocks": [
+    {
+      "id": "clock-current-month",
+      "now": "2026-12-18T10:30:00.000Z",
+      "currentMonth": "2026-12",
+      "priorMonth": "2026-11"
+    },
+    {
+      "id": "clock-rollover-next-month",
+      "now": "2027-01-02T09:00:00.000Z",
+      "currentMonth": "2027-01",
+      "priorMonth": "2026-12"
+    }
+  ],
+  "rolloverDates": [
+    {
+      "id": "rollover-december-to-january",
+      "fromMonth": "2026-12",
+      "toMonth": "2027-01",
+      "date": "2027-01-01"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "fx-fresh-missing-key",
+      "type": "missing-storage-key",
+      "clockId": "clock-current-month",
+      "storageKey": "expenseflow.workspace.v1",
+      "snapshot": {
+        "schemaVersion": 1,
+        "workspaceId": "ws-feat-001-fresh",
+        "revision": 6,
+        "transactions": [],
+        "categories": [
+          {
+            "id": "food",
+            "revision": 1,
+            "name": "Food",
+            "type": "expense"
+          },
+          {
+            "id": "shopping",
+            "revision": 2,
+            "name": "Shopping",
+            "type": "expense"
+          },
+          {
+            "id": "travel",
+            "revision": 3,
+            "name": "Travel",
+            "type": "expense"
+          },
+          {
+            "id": "bills",
+            "revision": 4,
+            "name": "Bills",
+            "type": "expense"
+          },
+          {
+            "id": "salary",
+            "revision": 5,
+            "name": "Salary",
+            "type": "income"
+          }
+        ],
+        "budgets": [],
+        "preferences": {
+          "revision": 6,
+          "currency": "USD",
+          "theme": "light"
+        }
+      },
+      "expected": {
+        "dashboard": {
+          "balance": "0.00",
+          "income": "0.00",
+          "expenses": "0.00",
+          "savings": "0.00"
+        },
+        "starterCategoryNames": {
+          "expense": [
+            "Food",
+            "Shopping",
+            "Travel",
+            "Bills"
+          ],
+          "income": [
+            "Salary"
+          ]
+        },
+        "hasSampleRecords": false,
+        "destinations": [
+          "Dashboard",
+          "Transactions",
+          "Categories",
+          "Budgets",
+          "Analytics",
+          "Settings"
+        ]
+      }
+    },
+    {
+      "id": "fx-active-workspace-december",
+      "type": "workspace-snapshot",
+      "clockId": "clock-current-month",
+      "selectedMonth": "2026-12",
+      "snapshot": {
+        "schemaVersion": 1,
+        "workspaceId": "ws-feat-001-active",
+        "revision": 40,
+        "transactions": [
+          {
+            "id": "tx-salary-current",
+            "revision": 20,
+            "type": "income",
+            "amount": 420000,
+            "date": "2026-12-01",
+            "categoryId": "salary",
+            "description": "Monthly salary"
+          },
+          {
+            "id": "tx-grocery-current",
+            "revision": 21,
+            "type": "expense",
+            "amount": 15025,
+            "date": "2026-12-03",
+            "categoryId": "groceries",
+            "description": "Farmers market, apples"
+          },
+          {
+            "id": "tx-bills-current",
+            "revision": 22,
+            "type": "expense",
+            "amount": 120000,
+            "date": "2026-12-05",
+            "categoryId": "bills",
+            "description": "December rent"
+          },
+          {
+            "id": "tx-food-current",
+            "revision": 23,
+            "type": "expense",
+            "amount": 24975,
+            "date": "2026-12-10",
+            "categoryId": "food",
+            "description": "Cafe \"team\" lunch\nand pantry refill"
+          },
+          {
+            "id": "tx-shopping-current",
+            "revision": 24,
+            "type": "expense",
+            "amount": 30000,
+            "date": "2026-12-12",
+            "categoryId": "shopping",
+            "description": "Winter coat"
+          },
+          {
+            "id": "tx-travel-current",
+            "revision": 25,
+            "type": "expense",
+            "amount": 15000,
+            "date": "2026-12-12",
+            "categoryId": "travel",
+            "description": "Train pass"
+          },
+          {
+            "id": "tx-salary-prior",
+            "revision": 26,
+            "type": "income",
+            "amount": 410000,
+            "date": "2026-11-01",
+            "categoryId": "salary",
+            "description": "November salary"
+          },
+          {
+            "id": "tx-bills-prior",
+            "revision": 27,
+            "type": "expense",
+            "amount": 118000,
+            "date": "2026-11-04",
+            "categoryId": "bills",
+            "description": "November rent"
+          },
+          {
+            "id": "tx-food-prior",
+            "revision": 28,
+            "type": "expense",
+            "amount": 21000,
+            "date": "2026-11-08",
+            "categoryId": "food",
+            "description": "Groceries before holiday"
+          },
+          {
+            "id": "tx-formula-text",
+            "revision": 29,
+            "type": "expense",
+            "amount": 4500,
+            "date": "2026-12-14",
+            "categoryId": "shopping",
+            "description": "=SUM(A1:A2) gift card"
+          },
+          {
+            "id": "tx-consulting-current",
+            "revision": 30,
+            "type": "income",
+            "amount": 65000,
+            "date": "2026-12-15",
+            "categoryId": "consulting",
+            "description": "Client invoice"
+          }
+        ],
+        "categories": [
+          {
+            "id": "food",
+            "revision": 1,
+            "name": "Food",
+            "type": "expense"
+          },
+          {
+            "id": "shopping",
+            "revision": 2,
+            "name": "Shopping",
+            "type": "expense"
+          },
+          {
+            "id": "travel",
+            "revision": 3,
+            "name": "Travel",
+            "type": "expense"
+          },
+          {
+            "id": "bills",
+            "revision": 4,
+            "name": "Bills",
+            "type": "expense"
+          },
+          {
+            "id": "salary",
+            "revision": 5,
+            "name": "Salary",
+            "type": "income"
+          },
+          {
+            "id": "groceries",
+            "revision": 12,
+            "name": "Groceries",
+            "type": "expense"
+          },
+          {
+            "id": "consulting",
+            "revision": 13,
+            "name": "Consulting",
+            "type": "income"
+          },
+          {
+            "id": "medical",
+            "revision": 14,
+            "name": "Medical",
+            "type": "expense"
+          },
+          {
+            "id": "clean-delete",
+            "revision": 15,
+            "name": "One time expense",
+            "type": "expense"
+          },
+          {
+            "id": "dividends",
+            "revision": 16,
+            "name": "Dividends",
+            "type": "income"
+          }
+        ],
+        "budgets": [
+          {
+            "categoryId": "food",
+            "revision": 31,
+            "changes": [
+              {
+                "month": "2026-10",
+                "limit": 27500
+              },
+              {
+                "month": "2026-12",
+                "limit": 25000
+              }
+            ]
+          },
+          {
+            "categoryId": "shopping",
+            "revision": 32,
+            "changes": [
+              {
+                "month": "2026-12",
+                "limit": 34500
+              }
+            ]
+          },
+          {
+            "categoryId": "travel",
+            "revision": 33,
+            "changes": [
+              {
+                "month": "2026-12",
+                "limit": 12500
+              }
+            ]
+          },
+          {
+            "categoryId": "groceries",
+            "revision": 34,
+            "changes": [
+              {
+                "month": "2026-12",
+                "limit": 20000
+              }
+            ]
+          },
+          {
+            "categoryId": "medical",
+            "revision": 35,
+            "changes": [
+              {
+                "month": "2026-10",
+                "limit": 8000
+              },
+              {
+                "month": "2026-11",
+                "limit": null
+              }
+            ]
+          }
+        ],
+        "preferences": {
+          "revision": 37,
+          "currency": "USD",
+          "theme": "light"
+        }
+      },
+      "expected": {
+        "currentMonth": {
+          "income": "4850.00",
+          "expenses": "2095.00",
+          "savings": "2755.00"
+        },
+        "balance": "5465.00",
+        "priorMonth": {
+          "income": "4100.00",
+          "expenses": "1390.00",
+          "savings": "2710.00"
+        },
+        "budgetStatuses": [
+          {
+            "category": "Groceries",
+            "spent": "150.25",
+            "limit": "200.00",
+            "status": "Below limit"
+          },
+          {
+            "category": "Food",
+            "spent": "249.75",
+            "limit": "250.00",
+            "status": "Below limit"
+          },
+          {
+            "category": "Shopping",
+            "spent": "345.00",
+            "limit": "345.00",
+            "status": "Limit reached"
+          },
+          {
+            "category": "Travel",
+            "spent": "150.00",
+            "limit": "125.00",
+            "status": "Exceeded"
+          }
+        ],
+        "reports": {
+          "monthlySeries": [
+            {
+              "month": "2026-07",
+              "income": "0.00",
+              "expenses": "0.00"
+            },
+            {
+              "month": "2026-08",
+              "income": "0.00",
+              "expenses": "0.00"
+            },
+            {
+              "month": "2026-09",
+              "income": "0.00",
+              "expenses": "0.00"
+            },
+            {
+              "month": "2026-10",
+              "income": "0.00",
+              "expenses": "0.00"
+            },
+            {
+              "month": "2026-11",
+              "income": "4100.00",
+              "expenses": "1390.00"
+            },
+            {
+              "month": "2026-12",
+              "income": "4850.00",
+              "expenses": "2095.00"
+            }
+          ],
+          "leadingExpenseCategory": {
+            "name": "Bills",
+            "value": "1200.00"
+          },
+          "emptySelectedMonth": "2026-06"
+        }
+      }
+    },
+    {
+      "id": "fx-month-move-inputs",
+      "type": "mutation-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "operation": "move-current-expense-to-prior-month",
+      "input": {
+        "transactionId": "tx-shopping-current",
+        "expectedRevision": 24,
+        "patch": {
+          "date": "2026-11-20"
+        }
+      },
+      "expected": {
+        "balance": "5465.00",
+        "currentMonth": {
+          "income": "4850.00",
+          "expenses": "1795.00",
+          "savings": "3055.00"
+        },
+        "priorMonth": {
+          "income": "4100.00",
+          "expenses": "1690.00",
+          "savings": "2410.00"
+        },
+        "recentOrderStartsWith": [
+          "Client invoice",
+          "=SUM(A1:A2) gift card",
+          "Train pass"
+        ]
+      }
+    },
+    {
+      "id": "fx-transaction-crud-inputs",
+      "type": "mutation-expectation",
+      "baseFixtureId": "fx-fresh-missing-key",
+      "operations": [
+        {
+          "name": "add-income",
+          "input": {
+            "id": "tx-new-income",
+            "type": "income",
+            "amount": 125000,
+            "date": "2026-12-18",
+            "categoryId": "salary",
+            "description": "Project payment"
+          }
+        },
+        {
+          "name": "add-expense",
+          "input": {
+            "id": "tx-new-expense",
+            "type": "expense",
+            "amount": 8050,
+            "date": "2026-12-18",
+            "categoryId": "food",
+            "description": "Dinner"
+          }
+        },
+        {
+          "name": "edit-expense",
+          "input": {
+            "transactionId": "tx-new-expense",
+            "patch": {
+              "amount": 7525,
+              "description": "Dinner and tip"
+            }
+          }
+        },
+        {
+          "name": "delete-income",
+          "input": {
+            "transactionId": "tx-new-income"
+          }
+        }
+      ],
+      "expected": {
+        "finalTransactionCount": 1,
+        "finalExpense": "75.25",
+        "duplicateCreatedByEdit": false,
+        "viewsUpdatedWithoutReload": [
+          "Dashboard",
+          "Transactions",
+          "Budgets",
+          "Analytics"
+        ]
+      }
+    },
+    {
+      "id": "fx-transaction-validation-inputs",
+      "type": "validation-cases",
+      "baseFixtureId": "fx-active-workspace-december",
+      "cases": [
+        {
+          "name": "missing amount",
+          "input": {
+            "type": "expense",
+            "amount": "",
+            "date": "2026-12-18",
+            "categoryId": "food"
+          },
+          "expectedError": "Amount must be positive."
+        },
+        {
+          "name": "nonpositive amount",
+          "input": {
+            "type": "expense",
+            "amount": 0,
+            "date": "2026-12-18",
+            "categoryId": "food"
+          },
+          "expectedError": "Amount must be positive."
+        },
+        {
+          "name": "invalid date",
+          "input": {
+            "type": "income",
+            "amount": 1000,
+            "date": "2026-02-30",
+            "categoryId": "salary"
+          },
+          "expectedError": "Date must be a valid calendar date."
+        },
+        {
+          "name": "type incompatible category",
+          "input": {
+            "type": "income",
+            "amount": 1000,
+            "date": "2026-12-18",
+            "categoryId": "food"
+          },
+          "expectedError": "Transaction category is missing or incompatible."
+        }
+      ],
+      "expected": {
+        "workspaceUnchanged": true
+      }
+    },
+    {
+      "id": "fx-filter-inputs",
+      "type": "filter-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "filters": [
+        {
+          "name": "description search",
+          "input": {
+            "query": "rent"
+          },
+          "expectedDescriptions": [
+            "December rent",
+            "November rent"
+          ]
+        },
+        {
+          "name": "category search",
+          "input": {
+            "query": "shopping"
+          },
+          "expectedDescriptions": [
+            "=SUM(A1:A2) gift card",
+            "Winter coat"
+          ]
+        },
+        {
+          "name": "combined inclusive filters",
+          "input": {
+            "type": "expense",
+            "categoryId": "shopping",
+            "from": "2026-12-12",
+            "to": "2026-12-14"
+          },
+          "expectedDescriptions": [
+            "=SUM(A1:A2) gift card",
+            "Winter coat"
+          ]
+        },
+        {
+          "name": "zero matches",
+          "input": {
+            "query": "submarine",
+            "type": "expense",
+            "from": "2026-12-01",
+            "to": "2026-12-31"
+          },
+          "expectedDescriptions": [],
+          "expectedExplanation": "No transactions match these filters."
+        },
+        {
+          "name": "clear filters",
+          "input": {},
+          "expectedCount": 11,
+          "expectedWorkspaceUnchanged": true
+        }
+      ]
+    },
+    {
+      "id": "fx-category-inputs",
+      "type": "category-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "expectedStarterTypes": {
+        "Food": "expense",
+        "Shopping": "expense",
+        "Travel": "expense",
+        "Bills": "expense",
+        "Salary": "income"
+      },
+      "operations": [
+        {
+          "name": "assign-compatible-new-category",
+          "input": {
+            "transactionId": "tx-grocery-current",
+            "categoryId": "groceries"
+          },
+          "expectedSelectableFor": "expense"
+        },
+        {
+          "name": "rename-linked-category",
+          "input": {
+            "categoryId": "groceries",
+            "expectedRevision": 12,
+            "name": "Market groceries"
+          },
+          "expectedLinkedViews": [
+            "Transactions",
+            "Budgets",
+            "Analytics"
+          ],
+          "expectedTotalsUnchanged": true
+        },
+        {
+          "name": "delete-referenced-category",
+          "input": {
+            "categoryId": "groceries",
+            "expectedRevision": 12
+          },
+          "expectedError": "Category is used by transactions."
+        },
+        {
+          "name": "delete-unreferenced-category",
+          "input": {
+            "categoryId": "clean-delete",
+            "expectedRevision": 15
+          },
+          "expectedRemovedFromChoices": true
+        }
+      ]
+    },
+    {
+      "id": "fx-budget-validation-inputs",
+      "type": "budget-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "validLimits": [
+        {
+          "category": "Groceries",
+          "limit": "200.00",
+          "spent": "150.25",
+          "status": "Below limit"
+        },
+        {
+          "category": "Shopping",
+          "limit": "345.00",
+          "spent": "345.00",
+          "status": "Limit reached"
+        },
+        {
+          "category": "Travel",
+          "limit": "125.00",
+          "spent": "150.00",
+          "status": "Exceeded"
+        }
+      ],
+      "invalidCases": [
+        {
+          "name": "missing",
+          "input": "",
+          "expectedError": "Budget limit must be a positive monthly amount."
+        },
+        {
+          "name": "nonnumeric",
+          "input": "abc",
+          "expectedError": "Budget limit must be a positive monthly amount."
+        },
+        {
+          "name": "zero",
+          "input": "0",
+          "expectedError": "Budget limit must be a positive monthly amount."
+        },
+        {
+          "name": "negative",
+          "input": "-5",
+          "expectedError": "Budget limit must be a positive monthly amount."
+        }
+      ]
+    },
+    {
+      "id": "fx-budget-history-rollover",
+      "type": "budget-history-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "clockId": "clock-rollover-next-month",
+      "rolloverDateId": "rollover-december-to-january",
+      "operations": [
+        {
+          "name": "revise-current-limit",
+          "input": {
+            "categoryId": "food",
+            "expectedRevision": 31,
+            "month": "2026-12",
+            "limit": 30000
+          },
+          "expectedPriorLimitRetained": {
+            "month": "2026-10",
+            "limit": "275.00"
+          },
+          "expectedNextMonth": {
+            "month": "2027-01",
+            "limit": "300.00",
+            "spent": "0.00"
+          }
+        },
+        {
+          "name": "stop-no-earlier-effective-limit",
+          "input": {
+            "categoryId": "clean-delete",
+            "month": "2026-12",
+            "temporaryLimit": 5000
+          },
+          "expectedCategoryDeletionBlockedByBudget": false
+        },
+        {
+          "name": "delete-retained-history",
+          "input": {
+            "categoryId": "medical",
+            "expectedRevision": 35
+          },
+          "expectedRemainingBudgetReferences": 0,
+          "expectedCategoryDeletionAllowedWhenNoTransactionsRemain": true
+        }
+      ]
+    },
+    {
+      "id": "fx-report-inputs",
+      "type": "report-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "selectedMonth": "2026-12",
+      "expectedBeforeEdit": {
+        "monthPoint": {
+          "month": "2026-12",
+          "income": "4850.00",
+          "expenses": "2095.00"
+        },
+        "leadingExpenseCategory": {
+          "name": "Bills",
+          "value": "1200.00"
+        }
+      },
+      "edit": {
+        "transactionId": "tx-bills-current",
+        "expectedRevision": 22,
+        "patch": {
+          "amount": 90000
+        }
+      },
+      "expectedAfterEdit": {
+        "monthPoint": {
+          "month": "2026-12",
+          "income": "4850.00",
+          "expenses": "1795.00"
+        },
+        "leadingExpenseCategory": {
+          "name": "Bills",
+          "value": "900.00"
+        }
+      },
+      "emptyPeriod": {
+        "selectedMonth": "2026-06",
+        "expectedExplanation": "No records for this reporting period."
+      }
+    },
+    {
+      "id": "fx-preference-inputs",
+      "type": "preference-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "operation": {
+        "expectedRevision": 37,
+        "patch": {
+          "currency": "EUR",
+          "theme": "dark"
+        }
+      },
+      "expected": {
+        "amountsRelabeledWithoutConversion": [
+          {
+            "surface": "Dashboard balance",
+            "before": "$5,465.00",
+            "after": "EUR 5,465.00"
+          },
+          {
+            "surface": "Transaction amount",
+            "before": "$1,200.00",
+            "after": "EUR 1,200.00"
+          },
+          {
+            "surface": "Chart value",
+            "before": "$2,095.00",
+            "after": "EUR 2,095.00"
+          },
+          {
+            "surface": "Budget limit",
+            "before": "$345.00",
+            "after": "EUR 345.00"
+          }
+        ],
+        "settingsExplanation": "Currency changes labels only and does not convert amounts.",
+        "restoredAfterReload": {
+          "currency": "EUR",
+          "theme": "dark"
+        }
+      }
+    },
+    {
+      "id": "fx-csv-export-inputs",
+      "type": "csv-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "headers": [
+        "Date",
+        "Type",
+        "Category",
+        "Amount",
+        "Description",
+        "Currency"
+      ],
+      "ordering": "newest-first-with-stable-tie-order",
+      "specialTextExamples": {
+        "comma": "Farmers market, apples",
+        "quote": "Cafe \"team\" lunch",
+        "newline": "Cafe \"team\" lunch\nand pantry refill",
+        "formulaLike": "=SUM(A1:A2) gift card"
+      },
+      "expectedDefaultRows": [
+        [
+          "2026-12-15",
+          "income",
+          "Consulting",
+          "650.00",
+          "Client invoice",
+          "USD"
+        ],
+        [
+          "2026-12-14",
+          "expense",
+          "Shopping",
+          "45.00",
+          "'=SUM(A1:A2) gift card",
+          "USD"
+        ]
+      ],
+      "expectedExactRows": [
+        [
+          "2026-12-10",
+          "expense",
+          "Food",
+          "249.75",
+          "Cafe \"team\" lunch\nand pantry refill",
+          "USD"
+        ],
+        [
+          "2026-12-03",
+          "expense",
+          "Groceries",
+          "150.25",
+          "Farmers market, apples",
+          "USD"
+        ]
+      ],
+      "emptyWorkspaceFixtureId": "fx-fresh-missing-key",
+      "emptyWorkspaceMessage": "There is nothing to export."
+    },
+    {
+      "id": "fx-persistence-concurrency-failure",
+      "type": "storage-expectation",
+      "baseFixtureId": "fx-active-workspace-december",
+      "reopen": {
+        "expectedRestoredDescriptions": [
+          "Client invoice",
+          "=SUM(A1:A2) gift card",
+          "Winter coat"
+        ]
+      },
+      "independentTabChanges": [
+        {
+          "tab": "one",
+          "operation": "edit description",
+          "transactionId": "tx-food-current",
+          "expectedRevision": 23,
+          "patch": {
+            "description": "Cafe lunch reconciled"
+          }
+        },
+        {
+          "tab": "two",
+          "operation": "add unrelated expense",
+          "input": {
+            "id": "tx-tab-two-parking",
+            "type": "expense",
+            "amount": 1200,
+            "date": "2026-12-16",
+            "categoryId": "travel",
+            "description": "Parking"
+          }
+        }
+      ],
+      "expectedBothPersist": [
+        "Cafe lunch reconciled",
+        "Parking"
+      ],
+      "staleSameRecordEdit": {
+        "transactionId": "tx-food-current",
+        "staleExpectedRevision": 23,
+        "patch": {
+          "amount": 50000
+        },
+        "expectedError": "Transaction changed in another tab. Reload and review."
+      },
+      "writeFailures": [
+        {
+          "id": "fx-quota-write-failure",
+          "kind": "quota-exceeded-on-set-item",
+          "operation": "add expense",
+          "expectedStatus": "write_failed",
+          "expectedCommittedBalance": "5465.00",
+          "expectedSuccessReported": false
+        },
+        {
+          "id": "fx-blocked-write-failure",
+          "kind": "storage-set-blocked",
+          "operation": "change preferences",
+          "expectedStatus": "write_failed",
+          "expectedCommittedCurrency": "USD",
+          "expectedSuccessReported": false
+        }
+      ]
+    },
+    {
+      "id": "fx-read-only-missing-lock",
+      "type": "read-only-storage",
+      "baseFixtureId": "fx-active-workspace-december",
+      "lockManager": "unavailable",
+      "expected": {
+        "status": "missing_lock_read_only",
+        "canViewReadableRecords": true,
+        "canExportCsv": true,
+        "canMutate": false,
+        "message": "Exclusive Web Locks are unavailable; workspace is read-only."
+      }
+    },
+    {
+      "id": "fx-recovery-unreadable-raw",
+      "type": "raw-storage",
+      "storageKey": "expenseflow.workspace.v1",
+      "rawText": "{ this is not parseable workspace text\n  \"transactions\": [",
+      "expected": {
+        "status": "unreadable_or_unsupported",
+        "rawDownloadText": "{ this is not parseable workspace text\n  \"transactions\": [",
+        "resetRequiresConfirmation": true
+      }
+    },
+    {
+      "id": "fx-recovery-unknown-schema-raw",
+      "type": "raw-storage",
+      "storageKey": "expenseflow.workspace.v1",
+      "rawText": "{\"schemaVersion\":99,\"workspaceId\":\"ws-unknown-schema\",\"revision\":1}",
+      "expected": {
+        "status": "unreadable_or_unsupported",
+        "rawDownloadText": "{\"schemaVersion\":99,\"workspaceId\":\"ws-unknown-schema\",\"revision\":1}",
+        "resetRequiresConfirmation": true
+      }
+    },
+    {
+      "id": "fx-recovery-intervening-repair",
+      "type": "recovery-race",
+      "originalRawFixtureId": "fx-recovery-unreadable-raw",
+      "repairedWorkspaceFixtureId": "fx-active-workspace-december",
+      "operation": "confirm reset after another tab repaired the workspace",
+      "expectedError": "Workspace changed before reset. Reload and review.",
+      "expectedRepairedWorkspacePreserved": true
+    }
+  ],
+  "facToFixtures": {
+    "FAC-001": [
+      "fx-fresh-missing-key"
+    ],
+    "FAC-002": [
+      "fx-active-workspace-december",
+      "fx-month-move-inputs"
+    ],
+    "FAC-003": [
+      "fx-transaction-crud-inputs",
+      "fx-transaction-validation-inputs"
+    ],
+    "FAC-004": [
+      "fx-filter-inputs"
+    ],
+    "FAC-005": [
+      "fx-category-inputs"
+    ],
+    "FAC-006": [
+      "fx-budget-validation-inputs"
+    ],
+    "FAC-007": [
+      "fx-budget-history-rollover"
+    ],
+    "FAC-008": [
+      "fx-report-inputs"
+    ],
+    "FAC-009": [
+      "fx-preference-inputs"
+    ],
+    "FAC-010": [
+      "fx-csv-export-inputs",
+      "fx-fresh-missing-key"
+    ],
+    "FAC-011": [
+      "fx-persistence-concurrency-failure"
+    ],
+    "FAC-012": [
+      "fx-read-only-missing-lock",
+      "fx-recovery-unreadable-raw",
+      "fx-recovery-unknown-schema-raw",
+      "fx-recovery-intervening-repair"
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "Fresh workspace starts on Dashboard with zero values and no samples",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-001"
+      ],
+      "acceptanceCriteria": [
+        "FAC-001"
+      ],
+      "fixtureIds": [
+        "fx-fresh-missing-key"
+      ]
+    },
+    {
+      "name": "Workspace destinations navigate and show the active module",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-001"
+      ],
+      "acceptanceCriteria": [
+        "FAC-001"
+      ],
+      "fixtureIds": [
+        "fx-fresh-missing-key"
+      ]
+    },
+    {
+      "name": "Current month totals differ from all-time balance after moving an entry",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-002"
+      ],
+      "acceptanceCriteria": [
+        "FAC-002"
+      ],
+      "fixtureIds": [
+        "fx-active-workspace-december",
+        "fx-month-move-inputs"
+      ]
+    },
+    {
+      "name": "Transaction changes update views without duplicating records",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-003"
+      ],
+      "acceptanceCriteria": [
+        "FAC-003"
+      ],
+      "fixtureIds": [
+        "fx-transaction-crud-inputs"
+      ]
+    },
+    {
+      "name": "Invalid transactions show corrective errors and do not save",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-003"
+      ],
+      "acceptanceCriteria": [
+        "FAC-003"
+      ],
+      "fixtureIds": [
+        "fx-transaction-validation-inputs"
+      ]
+    },
+    {
+      "name": "Search and filters narrow transactions and clear without changes",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-004"
+      ],
+      "acceptanceCriteria": [
+        "FAC-004"
+      ],
+      "fixtureIds": [
+        "fx-filter-inputs"
+      ]
+    },
+    {
+      "name": "Categories keep type rules and linked views after rename or deletion",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-005"
+      ],
+      "acceptanceCriteria": [
+        "FAC-005"
+      ],
+      "fixtureIds": [
+        "fx-category-inputs"
+      ]
+    },
+    {
+      "name": "Budget limits validate amounts and show below, reached and exceeded states",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-006"
+      ],
+      "acceptanceCriteria": [
+        "FAC-006"
+      ],
+      "fixtureIds": [
+        "fx-budget-validation-inputs"
+      ]
+    },
+    {
+      "name": "Budget history survives edits, rolls forward and can be removed",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-007"
+      ],
+      "acceptanceCriteria": [
+        "FAC-007"
+      ],
+      "fixtureIds": [
+        "fx-budget-history-rollover"
+      ]
+    },
+    {
+      "name": "Reports expose exact month points, leading category and empty periods",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-008"
+      ],
+      "acceptanceCriteria": [
+        "FAC-008"
+      ],
+      "fixtureIds": [
+        "fx-report-inputs"
+      ]
+    },
+    {
+      "name": "Currency and theme preferences relabel and restore after reload",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-009"
+      ],
+      "acceptanceCriteria": [
+        "FAC-009"
+      ],
+      "fixtureIds": [
+        "fx-preference-inputs"
+      ]
+    },
+    {
+      "name": "CSV export handles safe, exact and empty workspace modes",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-010"
+      ],
+      "acceptanceCriteria": [
+        "FAC-010"
+      ],
+      "fixtureIds": [
+        "fx-csv-export-inputs",
+        "fx-fresh-missing-key"
+      ]
+    },
+    {
+      "name": "Reload, independent tabs, stale edits and failed writes preserve committed data",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-011"
+      ],
+      "acceptanceCriteria": [
+        "FAC-011"
+      ],
+      "fixtureIds": [
+        "fx-persistence-concurrency-failure"
+      ]
+    },
+    {
+      "name": "Read-only and recovery states protect browser-local data",
+      "tags": [
+        "@FEAT-001",
+        "@FAC-012"
+      ],
+      "acceptanceCriteria": [
+        "FAC-012"
+      ],
+      "fixtureIds": [
+        "fx-read-only-missing-lock",
+        "fx-recovery-unreadable-raw",
+        "fx-recovery-unknown-schema-raw",
+        "fx-recovery-intervening-repair"
+      ]
+    }
+  ]
+}
