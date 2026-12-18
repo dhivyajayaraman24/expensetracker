@@ -314,4 +314,37 @@ describe('workspace LocalStorage adapter', () => {
     expect(resetResult.status).toBe(STORAGE_STATUSES.MISSING);
     expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBeNull();
   });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-007
+   * acceptance_criterion: AC-011
+   * Verifies recovery reset compares the captured invalid raw value under
+   * lock and does not erase a repaired workspace written before reset.
+   */
+  test('stale recovery reset preserves repaired storage', async () => {
+    const {
+      WORKSPACE_STORAGE_KEY,
+      createDefaultWorkspace,
+      serializeWorkspace,
+    } = require('../src/workspace/schema.js');
+    const { WorkspaceStorage } = require('../src/workspace/storage.js');
+
+    const storage = createMemoryStorage({ [WORKSPACE_STORAGE_KEY]: '{broken' });
+    const adapter = new WorkspaceStorage({
+      storage,
+      lockManager: createLockManager(),
+    });
+    const invalidRead = adapter.read();
+    const repairedRawText = serializeWorkspace(
+      createDefaultWorkspace('workspace-repaired'),
+    );
+
+    storage.setItem(WORKSPACE_STORAGE_KEY, repairedRawText);
+
+    await expect(adapter.reset({
+      expectedRawText: invalidRead.rawText,
+    })).rejects.toThrow('changed before reset');
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(repairedRawText);
+  });
 });

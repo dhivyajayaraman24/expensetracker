@@ -1,5 +1,10 @@
 import { getDateMonth, isValidMonth } from './calendar.js';
-import { addMoney, assertSafeMoneyAmount, subtractMoney } from './money.js';
+import {
+  addMoney,
+  assertSafeMoneyAmount,
+  formatMoney,
+  subtractMoney,
+} from './money.js';
 import {
   cloneWorkspace,
   createDefaultWorkspace,
@@ -102,6 +107,20 @@ export function sortTransactionsNewestFirst(transactions) {
 
     return left.id.localeCompare(right.id);
   });
+}
+
+export function getExportTransactions(workspace) {
+  const snapshot = validateWorkspaceSnapshot(workspace);
+  const categoryLabels = getCategoryLabels(snapshot);
+
+  return sortTransactionsNewestFirst(snapshot.transactions).map((transaction) => ({
+    amount: formatMoney(transaction.amount),
+    category: categoryLabels[transaction.categoryId] ?? 'Uncategorized',
+    currency: snapshot.preferences.currency,
+    date: transaction.date,
+    description: transaction.description,
+    type: transaction.type,
+  }));
 }
 
 export function getTransactionLabel(transaction, categoryLabels) {
@@ -387,9 +406,9 @@ export function deleteTransaction(workspace, transactionId, expectedRevision) {
 
 export function addCategory(workspace, input) {
   const latest = validateWorkspaceSnapshot(workspace);
-  const name = input.name.trim();
+  const name = String(input.name);
 
-  if (name === '') {
+  if (name.trim() === '') {
     throw new Error('Category name is required.');
   }
 
