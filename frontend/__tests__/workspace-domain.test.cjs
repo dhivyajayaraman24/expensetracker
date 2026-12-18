@@ -177,6 +177,148 @@ describe('workspace domain rules', () => {
     )).toThrow('Transaction changed');
   });
 
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-003
+   * acceptance_criterion: AC-004
+   * Verifies valid edits update the same record and invalid edits leave the
+   * previously committed workspace unchanged.
+   */
+  test('updates existing transactions and rejects invalid edits without mutation', () => {
+    const {
+      addTransaction,
+      createDefaultWorkspace,
+      deleteTransaction,
+      deriveWorkspace,
+      updateTransaction,
+    } = require('../src/workspace/domain.js');
+
+    const withTransaction = addTransaction(createDefaultWorkspace('workspace-edit'), {
+      id: 'tx-committed',
+      type: 'expense',
+      amount: 2200,
+      date: '2026-12-18',
+      categoryId: 'food',
+      description: 'Groceries',
+    });
+    const originalTransaction = withTransaction.transactions[0];
+    const updated = updateTransaction(
+      withTransaction,
+      'tx-committed',
+      originalTransaction.revision,
+      {
+        amount: 1800,
+        categoryId: 'shopping',
+        date: '2026-12-19',
+        description: 'Market run',
+        type: 'expense',
+      },
+    );
+    const derived = deriveWorkspace(updated, '2026-12');
+
+    expect(updated.transactions).toHaveLength(1);
+    expect(updated.transactions[0].id).toBe('tx-committed');
+    expect(updated.transactions[0].revision).not.toBe(originalTransaction.revision);
+    expect(derived.monthlyExpenses).toBe(1800);
+    expect(derived.spendingByCategory.shopping).toBe(1800);
+    expect(() => updateTransaction(
+      updated,
+      'tx-committed',
+      updated.transactions[0].revision,
+      { amount: 0 },
+    )).toThrow('positive safe integer');
+    expect(updated.transactions[0].amount).toBe(1800);
+
+    const deleted = deleteTransaction(
+      updated,
+      'tx-committed',
+      updated.transactions[0].revision,
+    );
+
+    expect(deleted.transactions).toEqual([]);
+    expect(deriveWorkspace(deleted, '2026-12').monthlyExpenses).toBe(0);
+  });
+
+  /**
+   * run_id: 456e78e7ba4a4d0eb591feba554ffc9a
+   * task_id: TASK-003
+   * acceptance_criterion: AC-005
+   * Verifies composed search, type, category and inclusive date filters narrow
+   * records and clearing filters restores the full committed list.
+   */
+  test('applies composed transaction filters and restores results after clearing', () => {
+    const {
+      addTransaction,
+      createDefaultWorkspace,
+      deriveWorkspace,
+      filterTransactions,
+    } = require('../src/workspace/domain.js');
+
+    const base = createDefaultWorkspace('workspace-filters');
+    const withFood = addTransaction(base, {
+      id: 'tx-food',
+      type: 'expense',
+      amount: 1200,
+      date: '2026-12-18',
+      categoryId: 'food',
+      description: 'Cafe lunch',
+    });
+    const withTravel = addTransaction(withFood, {
+      id: 'tx-travel',
+      type: 'expense',
+      amount: 4500,
+      date: '2026-12-20',
+      categoryId: 'travel',
+      description: 'Train',
+    });
+    const withIncome = addTransaction(withTravel, {
+      id: 'tx-income',
+      type: 'income',
+      amount: 90000,
+      date: '2026-12-21',
+      categoryId: 'salary',
+      description: 'Payroll',
+    });
+    const selectors = deriveWorkspace(withIncome, '2026-12');
+    const narrowed = filterTransactions(
+      selectors.transactions,
+      selectors.categoryLabels,
+      {
+        query: '  cafe ',
+        type: 'expense',
+        categoryId: 'food',
+        from: '2026-12-18',
+        to: '2026-12-18',
+      },
+    );
+    const categoryQuery = filterTransactions(
+      selectors.transactions,
+      selectors.categoryLabels,
+      { query: 'SALARY' },
+    );
+    const restored = filterTransactions(
+      selectors.transactions,
+      selectors.categoryLabels,
+      {},
+    );
+    const invalidRange = filterTransactions(
+      selectors.transactions,
+      selectors.categoryLabels,
+      { from: '2026-12-22', to: '2026-12-18' },
+    );
+
+    expect(narrowed.error).toBe('');
+    expect(narrowed.transactions.map((transaction) => transaction.id)).toEqual([
+      'tx-food',
+    ]);
+    expect(categoryQuery.transactions.map((transaction) => transaction.id)).toEqual([
+      'tx-income',
+    ]);
+    expect(restored.transactions).toHaveLength(3);
+    expect(invalidRange.error).toBe('From date must be on or before To date.');
+    expect(invalidRange.transactions).toEqual([]);
+  });
+
   test('rejects changed workspace generation without requiring raw text', async () => {
     const {
       WORKSPACE_STORAGE_KEY,

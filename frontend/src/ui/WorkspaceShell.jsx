@@ -12,9 +12,11 @@ import {
 import { motion } from 'motion/react';
 
 import { Dashboard } from '../modules/Dashboard.jsx';
+import { formatCurrency } from '../modules/dashboardModel.js';
+import { Transactions } from '../modules/Transactions.jsx';
 import { STORAGE_STATUSES } from '../workspace/storage.js';
 import { useWorkspace } from '../workspace/useWorkspace.js';
-import { TransactionEditorDialog } from './EditorDialog.jsx';
+import { TransactionEditor } from './TransactionEditor.jsx';
 import { Notifications } from './Notifications.jsx';
 import { joinClasses } from './classNames.js';
 import { Badge, Button, Card, Notice, PendingLabel } from './primitives.jsx';
@@ -109,6 +111,7 @@ export function WorkspaceShell() {
   } = useWorkspace();
   const [activeDestination, setActiveDestination] = useState('dashboard');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
   const [isThemePending, setIsThemePending] = useState(false);
   const [dismissedNoticeIds, setDismissedNoticeIds] = useState([]);
   const [toasts, setToasts] = useState([]);
@@ -187,25 +190,103 @@ export function WorkspaceShell() {
     }
   };
 
-  const addTransaction = async (input, options) => {
+  const openTransactionEditor = (transaction = null) => {
+    setEditingTransaction(transaction);
+    setIsEditorOpen(true);
+  };
+
+  const closeTransactionEditor = () => {
+    setIsEditorOpen(false);
+    setEditingTransaction(null);
+  };
+
+  const saveTransaction = async (payload, options) => {
     if (!workspace) {
       throw new Error('Workspace is unavailable.');
     }
 
-    const result = await commands.addTransaction(input, {
-      ...options,
-      expectedWorkspaceId: workspace.workspaceId,
-    });
+    const result = payload.expectedRevision
+      ? await commands.updateTransaction(
+        payload.id,
+        payload.expectedRevision,
+        payload.values,
+        {
+          ...options,
+          expectedWorkspaceId: workspace.workspaceId,
+        },
+      )
+      : await commands.addTransaction(
+        {
+          id: payload.id,
+          ...payload.values,
+        },
+        {
+          ...options,
+          expectedWorkspaceId: workspace.workspaceId,
+        },
+      );
 
     if (result.status === STORAGE_STATUSES.READY) {
       showToast({
         tone: 'success',
-        title: 'Transaction saved',
+        title: payload.expectedRevision ? 'Transaction updated' : 'Transaction saved',
         message: 'Dashboard totals were updated from committed data.',
       });
     }
 
     return result;
+  };
+
+  const deleteTransaction = async (transaction, label) => {
+    if (!workspace) {
+      showToast({
+        tone: 'error',
+        title: 'Delete unavailable',
+        message: 'Workspace is unavailable.',
+      });
+      return;
+    }
+
+    const signedAmount = formatCurrency(
+      transaction.type === 'income' ? transaction.amount : -transaction.amount,
+      currency,
+      'always',
+    );
+    const confirmed = window.confirm(
+      `Delete ${label} from ${transaction.date} for ${signedAmount}?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      const result = await commands.deleteTransaction(
+        transaction.id,
+        transaction.revision,
+        { expectedWorkspaceId: workspace.workspaceId },
+      );
+
+      if (result.status === STORAGE_STATUSES.READY) {
+        showToast({
+          tone: 'success',
+          title: 'Transaction deleted',
+          message: 'Dashboard totals were updated from committed data.',
+        });
+      } else {
+        showToast({
+          tone: 'warning',
+          title: 'Transaction not deleted',
+          message: 'The committed record was preserved. Try again after recovery.',
+        });
+      }
+    } catch (deleteError) {
+      showToast({
+        tone: 'error',
+        title: 'Transaction not deleted',
+        message: deleteError.message,
+      });
+    }
   };
 
   const handleDismiss = (noticeId) => {
@@ -311,8 +392,14 @@ export function WorkspaceShell() {
           >
             {activeDestination === 'dashboard' ? (
               <Dashboard
-                onAddTransaction={() => setIsEditorOpen(true)}
+                onAddTransaction={() => openTransactionEditor()}
                 onNavigate={navigate}
+              />
+            ) : activeDestination === 'transactions' ? (
+              <Transactions
+                onAddTransaction={() => openTransactionEditor()}
+                onDeleteTransaction={deleteTransaction}
+                onEditTransaction={openTransactionEditor}
               />
             ) : (
               <PlaceholderModule
@@ -324,13 +411,15 @@ export function WorkspaceShell() {
         </div>
       </div>
 
-      <TransactionEditorDialog
+      <TransactionEditor
         categories={workspace?.categories ?? []}
         currency={currency}
         isOpen={isEditorOpen}
-        onClose={() => setIsEditorOpen(false)}
-        onSubmit={addTransaction}
+        onClose={closeTransactionEditor}
+        onNavigateCategories={() => navigate('categories')}
+        onSubmit={saveTransaction}
         today={today}
+        transaction={editingTransaction}
       />
       <Notifications notices={notices} onDismiss={handleDismiss} />
     </div>

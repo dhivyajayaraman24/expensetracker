@@ -42,6 +42,54 @@ export function sortTransactionsNewestFirst(transactions) {
   });
 }
 
+export function getTransactionLabel(transaction, categoryLabels) {
+  const description = transaction.description.trim();
+
+  if (description !== '') {
+    return description;
+  }
+
+  return categoryLabels[transaction.categoryId] ?? 'Uncategorized';
+}
+
+export function filterTransactions(transactions, categoryLabels, filters = {}) {
+  const query = (filters.query ?? '').trim().toLocaleLowerCase();
+  const type = filters.type ?? '';
+  const categoryId = filters.categoryId ?? '';
+  const from = filters.from ?? '';
+  const to = filters.to ?? '';
+
+  if (from !== '' && to !== '' && from > to) {
+    return {
+      error: 'From date must be on or before To date.',
+      transactions: [],
+    };
+  }
+
+  return {
+    error: '',
+    transactions: transactions.filter((transaction) => {
+      const categoryLabel = categoryLabels[transaction.categoryId] ?? '';
+      const description = transaction.description ?? '';
+      const matchesQuery = query === ''
+        || description.toLocaleLowerCase().includes(query)
+        || categoryLabel.toLocaleLowerCase().includes(query);
+      const matchesType = type === '' || transaction.type === type;
+      const matchesCategory = categoryId === '' || transaction.categoryId === categoryId;
+      const matchesFrom = from === '' || transaction.date >= from;
+      const matchesTo = to === '' || transaction.date <= to;
+
+      return (
+        matchesQuery
+        && matchesType
+        && matchesCategory
+        && matchesFrom
+        && matchesTo
+      );
+    }),
+  };
+}
+
 export function groupTransactions(workspace) {
   return workspace.transactions.reduce((groups, transaction) => {
     const month = getDateMonth(transaction.date);
@@ -177,6 +225,32 @@ export function updateTransaction(workspace, transactionId, expectedRevision, pa
     ...cloneWorkspace(latest),
     revision,
     transactions,
+  };
+
+  return validateWorkspaceSnapshot(candidate);
+}
+
+export function deleteTransaction(workspace, transactionId, expectedRevision) {
+  const latest = validateWorkspaceSnapshot(workspace);
+  const existing = latest.transactions.find((transaction) => (
+    transaction.id === transactionId
+  ));
+
+  if (!existing) {
+    throw new Error('Transaction no longer exists. Reload and review.');
+  }
+
+  if (existing.revision !== expectedRevision) {
+    throw new Error('Transaction changed in another tab. Reload and review.');
+  }
+
+  const revision = getNextRevision(latest);
+  const candidate = {
+    ...cloneWorkspace(latest),
+    revision,
+    transactions: latest.transactions.filter((transaction) => (
+      transaction.id !== transactionId
+    )),
   };
 
   return validateWorkspaceSnapshot(candidate);
