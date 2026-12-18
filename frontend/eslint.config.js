@@ -46,4 +46,15 @@ export default [
       sourceType: 'commonjs',
     },
   },
+  {
+    files: ['**/*.test.js', '**/*.test.jsx'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      globals: {
+        ...globals.node,
+        ...globals.jest,
+      },
+      sourceType: 'module',
+    },
+  },
 ];
