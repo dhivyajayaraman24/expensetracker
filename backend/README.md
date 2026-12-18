@@ -58,9 +58,36 @@ Then start the backend from `backend/`:
 uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
-The hosting layer should provide managed HTTPS, a separate staging origin, and a
-stable production origin. Operations owns host request, error, and health-probe
-monitoring, including outage alerts and alert routing.
+The hosting layer should provide managed HTTPS, a separate staging origin, and
+a stable production origin. Operations owns host request, error, and
+health-probe monitoring, including outage alerts and alert routing.
+
+## Delivery Verification
+
+Run the Vite production build separately from the backend contract checks:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Then verify the packaged delivery contract from `backend/`:
+
+```bash
+pip install -r requirements.txt
+pytest tests/test_delivery.py
+```
+
+The delivery checks use a synthetic packaged build so they can repeatedly
+verify the FastAPI serving contract without depending on the current frontend
+bundle hashes. They cover:
+
+- root HTML from `/`
+- the MIME type for an asset referenced by that HTML
+- exact `404` behavior for missing packaged resources
+- equivalent `{"status":"ok"}` responses from `/api/health` and `/healthz`
+- no-build preview health behavior when `frontend/dist` is absent
 
 ## Probes
 

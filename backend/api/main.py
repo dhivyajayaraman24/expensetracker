@@ -1,9 +1,10 @@
 """FastAPI application entry point for ExpenseFlow delivery."""
 
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import unquote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -11,14 +12,18 @@ app = FastAPI(title="ExpenseFlow Preview")
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 WORKSPACE_DIR = BACKEND_DIR.parent
-FRONTEND_DIST_DIR = WORKSPACE_DIR / "frontend" / "dist"
-INDEX_FILE = FRONTEND_DIST_DIR / "index.html"
+DEFAULT_FRONTEND_DIST_DIR = WORKSPACE_DIR / "frontend" / "dist"
 
 
 class HealthResponse(BaseModel):
     """Response body for platform health probes."""
 
     status: str
+
+
+def get_frontend_dist_dir() -> Path:
+    """Return the configured packaged frontend directory."""
+    return DEFAULT_FRONTEND_DIST_DIR
 
 
 @app.get(
@@ -41,13 +46,14 @@ async def healthz() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-def resolve_packaged_file(request_path: str) -> Path:
+def resolve_packaged_file(request_path: str, dist_dir: Path) -> Path:
     """Resolve a packaged frontend file without leaving the dist directory."""
     decoded_path = unquote(request_path).lstrip("/")
-    candidate = (FRONTEND_DIST_DIR / decoded_path).resolve()
+    dist_root = dist_dir.resolve()
+    candidate = (dist_dir / decoded_path).resolve()
 
     try:
-        candidate.relative_to(FRONTEND_DIST_DIR.resolve())
+        candidate.relative_to(dist_root)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Not Found") from exc
 
@@ -58,15 +64,22 @@ def resolve_packaged_file(request_path: str) -> Path:
 
 
 @app.get("/", summary="Serve the packaged application shell")
-def packaged_index() -> FileResponse:
+def packaged_index(
+    dist_dir: Annotated[Path, Depends(get_frontend_dist_dir)],
+) -> FileResponse:
     """Return the built React entry file when it has been packaged."""
-    if not INDEX_FILE.is_file():
+    index_file = dist_dir / "index.html"
+
+    if not index_file.is_file():
         raise HTTPException(status_code=404, detail="Not Found")
 
-    return FileResponse(INDEX_FILE, media_type="text/html")
+    return FileResponse(index_file, media_type="text/html")
 
 
 @app.get("/{asset_path:path}", summary="Serve a packaged frontend asset")
-def packaged_asset(asset_path: str) -> FileResponse:
+def packaged_asset(
+    asset_path: str,
+    dist_dir: Annotated[Path, Depends(get_frontend_dist_dir)],
+) -> FileResponse:
     """Return an exact packaged asset path without SPA fallback behavior."""
-    return FileResponse(resolve_packaged_file(asset_path))
+    return FileResponse(resolve_packaged_file(asset_path, dist_dir))
