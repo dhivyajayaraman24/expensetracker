@@ -1,19 +1,165 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-text: var(--app-text);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-line);
+  --color-soft: var(--app-soft);
+  --color-action: var(--app-action);
+  --color-action-hover: var(--app-action-hover);
+  --color-action-contrast: var(--app-action-contrast);
+  --color-green-soft: var(--app-green-soft);
+  --color-green-strong: var(--app-green-strong);
+  --color-blue-soft: var(--app-blue-soft);
+  --color-blue-strong: var(--app-blue-strong);
+  --color-amber-soft: var(--app-amber-soft);
+  --color-amber-strong: var(--app-amber-strong);
+  --color-red-soft: var(--app-red-soft);
+  --color-red-strong: var(--app-red-strong);
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-sans: Lora, Georgia, ui-serif, serif;
+}
+
 :root {
+  color-scheme: light;
+  --app-canvas: #f7f9f8;
+  --app-surface: #ffffff;
+  --app-text: #142720;
+  --app-muted: #5b6f66;
+  --app-line: #dce6e0;
+  --app-soft: #eef4f1;
+  --app-action: #1f6449;
+  --app-action-hover: #184f3a;
+  --app-action-contrast: #ffffff;
+  --app-green-soft: #dff1e6;
+  --app-green-strong: #1f6449;
+  --app-blue-soft: #e2edf7;
+  --app-blue-strong: #225d8f;
+  --app-amber-soft: #f8ebc8;
+  --app-amber-strong: #7b5514;
+  --app-red-soft: #f8dddd;
+  --app-red-strong: #9f2d2d;
+  background: var(--app-canvas);
+  font-family: Lora, Georgia, ui-serif, serif;
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  background: #020617;
+  --app-canvas: #111917;
+  --app-surface: #17221e;
+  --app-text: #eaf5ee;
+  --app-muted: #a9bbb2;
+  --app-line: #2b3b35;
+  --app-soft: #20312b;
+  --app-action: #afe0c7;
+  --app-action-hover: #c4ebd7;
+  --app-action-contrast: #111917;
+  --app-green-soft: #1d3a2c;
+  --app-green-strong: #afe0c7;
+  --app-blue-soft: #1c3342;
+  --app-blue-strong: #a8d3ef;
+  --app-amber-soft: #3d331d;
+  --app-amber-strong: #f2d28b;
+  --app-red-soft: #3f2424;
+  --app-red-strong: #f1aaaa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--app-canvas);
+  scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
   min-width: 320px;
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--app-canvas);
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+}
+
+::selection {
+  background: var(--app-action);
+  color: var(--app-action-contrast);
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-green {
+  background: var(--app-green-soft);
+  color: var(--app-green-strong);
+}
+
+.metric-blue {
+  background: var(--app-blue-soft);
+  color: var(--app-blue-strong);
+}
+
+.metric-amber {
+  background: var(--app-amber-soft);
+  color: var(--app-amber-strong);
+}
+
+.metric-red {
+  background: var(--app-red-soft);
+  color: var(--app-red-strong);
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  transform: translateY(-150%);
+  border-radius: 0.375rem;
+  background: var(--app-action);
+  color: var(--app-action-contrast);
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  transition: transform 200ms ease-out;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--app-action);
+  outline-offset: 2px;
+}
+
+:root,
+body,
+button,
+input,
+select {
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    color 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
