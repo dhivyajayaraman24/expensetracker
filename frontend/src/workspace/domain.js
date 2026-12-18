@@ -6,6 +6,8 @@ import {
   validateWorkspaceSnapshot,
 } from './schema.js';
 
+const ANALYTICS_MONTH_COUNT = 6;
+
 export function getNextRevision(workspace) {
   if (!Number.isSafeInteger(workspace.revision)) {
     throw new Error('Workspace revision must be a safe integer.');
@@ -68,6 +70,26 @@ function assertBudgetRevision(budget, expectedRevision) {
 
 function getBudgetChangesBefore(budget, month) {
   return budget.changes.filter((change) => change.month < month);
+}
+
+function shiftMonth(month, offset) {
+  if (!isValidMonth(month)) {
+    throw new Error('Analytics month must be a valid YYYY-MM value.');
+  }
+
+  const year = Number.parseInt(month.slice(0, 4), 10);
+  const monthIndex = Number.parseInt(month.slice(5, 7), 10) - 1;
+  const shifted = new Date(Date.UTC(year, monthIndex + offset, 1));
+  const shiftedYear = String(shifted.getUTCFullYear()).padStart(4, '0');
+  const shiftedMonth = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+
+  return `${shiftedYear}-${shiftedMonth}`;
+}
+
+export function getAnalyticsMonthWindow(selectedMonth) {
+  return Array.from({ length: ANALYTICS_MONTH_COUNT }, (_, index) => (
+    shiftMonth(selectedMonth, index - (ANALYTICS_MONTH_COUNT - 1))
+  ));
 }
 
 export function sortTransactionsNewestFirst(transactions) {
@@ -149,6 +171,55 @@ export function groupTransactions(workspace) {
   }, {});
 }
 
+function getAnalyticsReports(transactions, categoryLabels, selectedMonth) {
+  const months = getAnalyticsMonthWindow(selectedMonth);
+  const monthlyByMonth = Object.fromEntries(
+    months.map((month) => [month, { expenses: 0, income: 0, month }]),
+  );
+  const spendingByCategory = {};
+
+  transactions.forEach((transaction) => {
+    const month = getDateMonth(transaction.date);
+    const monthlyBucket = monthlyByMonth[month];
+
+    if (monthlyBucket) {
+      if (transaction.type === 'income') {
+        monthlyBucket.income = addMoney(monthlyBucket.income, transaction.amount);
+      } else {
+        monthlyBucket.expenses = addMoney(monthlyBucket.expenses, transaction.amount);
+      }
+    }
+
+    if (month === selectedMonth && transaction.type === 'expense') {
+      spendingByCategory[transaction.categoryId] = addMoney(
+        spendingByCategory[transaction.categoryId] ?? 0,
+        transaction.amount,
+      );
+    }
+  });
+
+  const categoryRows = Object.entries(spendingByCategory)
+    .map(([categoryId, amount]) => ({
+      amount,
+      categoryId,
+      label: categoryLabels[categoryId] ?? 'Uncategorized',
+    }))
+    .sort((left, right) => {
+      if (right.amount !== left.amount) {
+        return right.amount - left.amount;
+      }
+
+      return left.label.localeCompare(right.label);
+    });
+  const topAmount = categoryRows[0]?.amount ?? 0;
+
+  return {
+    categoryRows,
+    monthlySeries: months.map((month) => monthlyByMonth[month]),
+    topCategories: categoryRows.filter((row) => row.amount === topAmount),
+  };
+}
+
 export function deriveWorkspace(workspace, selectedMonth) {
   const snapshot = validateWorkspaceSnapshot(workspace);
   const transactions = sortTransactionsNewestFirst(snapshot.transactions);
@@ -187,6 +258,7 @@ export function deriveWorkspace(workspace, selectedMonth) {
     monthlyIncome,
     monthlyExpenses,
     spendingByCategory,
+    analytics: getAnalyticsReports(transactions, categoryLabels, selectedMonth),
     budgetMatches: getBudgetMatches(snapshot, selectedMonth),
   };
 }
